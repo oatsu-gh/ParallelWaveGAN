@@ -1,21 +1,16 @@
-# -*- coding: utf-8 -*-
-
 # Copyright 2019 Tomoki Hayashi
 #  MIT License (https://opensource.org/licenses/MIT)
 
 """Dataset modules based on kaldi-style scp files."""
 
 import logging
-
 from multiprocessing import Manager
 
 import kaldiio
 import numpy as np
-
 from torch.utils.data import Dataset
 
-from parallel_wavegan.utils import HDF5ScpLoader
-from parallel_wavegan.utils import NpyScpLoader
+from parallel_wavegan.utils import HDF5ScpLoader, NpyScpLoader
 
 
 def _get_feats_scp_loader(feats_scp):

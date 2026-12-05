@@ -1,5 +1,3 @@
-# -*- coding: utf-8 -*-
-
 # Copyright 2020 Tomoki Hayashi
 #  MIT License (https://opensource.org/licenses/MIT)
 
@@ -10,9 +8,7 @@ import logging
 import numpy as np
 import torch
 
-from parallel_wavegan.layers import CausalConv1d
-from parallel_wavegan.layers import CausalConvTranspose1d
-from parallel_wavegan.layers import ResidualStack
+from parallel_wavegan.layers import CausalConv1d, CausalConvTranspose1d, ResidualStack
 from parallel_wavegan.utils import read_hdf5
 
 
@@ -58,7 +54,7 @@ class MelGANGenerator(torch.nn.Module):
             use_causal_conv (bool): Whether to use causal convolution.
 
         """
-        super(MelGANGenerator, self).__init__()
+        super().__init__()
 
         # check hyper parameters is valid
         assert channels >= np.prod(upsample_scales)
@@ -295,7 +291,7 @@ class MelGANDiscriminator(torch.nn.Module):
             pad_params (dict): Hyperparameters for padding function.
 
         """
-        super(MelGANDiscriminator, self).__init__()
+        super().__init__()
         self.layers = torch.nn.ModuleList()
 
         # check kernel size is valid
@@ -426,7 +422,7 @@ class MelGANMultiScaleDiscriminator(torch.nn.Module):
             use_causal_conv (bool): Whether to use causal convolution.
 
         """
-        super(MelGANMultiScaleDiscriminator, self).__init__()
+        super().__init__()
         self.discriminators = torch.nn.ModuleList()
 
         # add discriminators

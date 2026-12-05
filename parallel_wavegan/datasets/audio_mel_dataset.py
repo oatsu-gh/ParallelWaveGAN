@@ -1,5 +1,3 @@
-# -*- coding: utf-8 -*-
-
 # Copyright 2019 Tomoki Hayashi
 #  MIT License (https://opensource.org/licenses/MIT)
 
@@ -10,8 +8,9 @@ import os
 from multiprocessing import Manager
 
 import numpy as np
-from parallel_wavegan.utils import find_files, read_hdf5
 from torch.utils.data import Dataset
+
+from parallel_wavegan.utils import find_files, read_hdf5
 
 
 class AudioMelDataset(Dataset):

@@ -1,5 +1,3 @@
-# -*- coding: utf-8 -*-
-
 # Copyright 2019 Tomoki Hayashi
 #  MIT License (https://opensource.org/licenses/MIT)
 
@@ -11,11 +9,9 @@ import math
 import numpy as np
 import torch
 
-from parallel_wavegan.layers import Conv1d
-from parallel_wavegan.layers import Conv1d1x1
-from parallel_wavegan.layers import upsample
-from parallel_wavegan.layers import WaveNetResidualBlock as ResidualBlock
 from parallel_wavegan import models
+from parallel_wavegan.layers import Conv1d, Conv1d1x1, upsample
+from parallel_wavegan.layers import WaveNetResidualBlock as ResidualBlock
 from parallel_wavegan.utils import read_hdf5
 
 
@@ -65,7 +61,7 @@ class ParallelWaveGANGenerator(torch.nn.Module):
             upsample_params (dict): Upsampling network parameters.
 
         """
-        super(ParallelWaveGANGenerator, self).__init__()
+        super().__init__()
         self.in_channels = in_channels
         self.out_channels = out_channels
         self.aux_channels = aux_channels
@@ -295,7 +291,7 @@ class ParallelWaveGANDiscriminator(torch.nn.Module):
                 If set to true, it will be applied to all of the conv layers.
 
         """
-        super(ParallelWaveGANDiscriminator, self).__init__()
+        super().__init__()
         assert (kernel_size - 1) % 2 == 0, "Not support even number kernel size."
         assert dilation_factor > 0, "Dilation factor must be > 0."
         self.conv_layers = torch.nn.ModuleList()
@@ -411,7 +407,7 @@ class ResidualParallelWaveGANDiscriminator(torch.nn.Module):
             nonlinear_activation_params (dict): Nonlinear function parameters
 
         """
-        super(ResidualParallelWaveGANDiscriminator, self).__init__()
+        super().__init__()
         assert (kernel_size - 1) % 2 == 0, "Not support even number kernel size."
 
         self.in_channels = in_channels

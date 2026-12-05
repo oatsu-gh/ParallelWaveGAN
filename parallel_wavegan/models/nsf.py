@@ -20,9 +20,9 @@ class BLSTMLayer(torch_nn.Module):
     """
 
     def __init__(self, input_dim, output_dim):
-        super(BLSTMLayer, self).__init__()
+        super().__init__()
         if output_dim % 2 != 0:
-            print("Output_dim of BLSTMLayer is {:d}".format(output_dim))
+            print(f"Output_dim of BLSTMLayer is {output_dim:d}")
             print("BLSTMLayer expects a layer size of even number")
             sys.exit(1)
         # bi-directional LSTM
@@ -65,7 +65,7 @@ class Conv1dKeepLength(torch_nn.Conv1d):
         tanh=True,
         pad_mode="constant",
     ):
-        super(Conv1dKeepLength, self).__init__(
+        super().__init__(
             input_dim,
             output_dim,
             kernel_s,
@@ -107,7 +107,7 @@ class Conv1dKeepLength(torch_nn.Conv1d):
         ).squeeze(2)
         # tanh(conv1())
         # permmute back to (batchsize=1, length, dim)
-        output = self.l_ac(super(Conv1dKeepLength, self).forward(x))
+        output = self.l_ac(super().forward(x))
         return output.permute(0, 2, 1)
 
 
@@ -118,7 +118,7 @@ class MovingAverage(Conv1dKeepLength):
     """
 
     def __init__(self, feature_dim, window_len, causal=False, pad_mode="replicate"):
-        super(MovingAverage, self).__init__(
+        super().__init__(
             feature_dim,
             feature_dim,
             1,
@@ -136,7 +136,7 @@ class MovingAverage(Conv1dKeepLength):
             p.requires_grad = False
 
     def forward(self, data):
-        return super(MovingAverage, self).forward(data)
+        return super().forward(data)
 
 
 class TimeInvFIRFilter(Conv1dKeepLength):
@@ -156,7 +156,7 @@ class TimeInvFIRFilter(Conv1dKeepLength):
         Input data: (batchsize=1, length, feature_dim)
         Output data: (batchsize=1, length, feature_dim)
         """
-        super(TimeInvFIRFilter, self).__init__(
+        super().__init__(
             feature_dim,
             feature_dim,
             1,
@@ -180,7 +180,7 @@ class TimeInvFIRFilter(Conv1dKeepLength):
             sys.exit(1)
 
     def forward(self, data):
-        return super(TimeInvFIRFilter, self).forward(data)
+        return super().forward(data)
 
 
 class TimeVarFIRFilter(torch_nn.Module):
@@ -199,7 +199,7 @@ class TimeVarFIRFilter(torch_nn.Module):
     """
 
     def __init__(self):
-        super(TimeVarFIRFilter, self).__init__()
+        super().__init__()
 
     def forward(self, signal, f_coef):
         r"""
@@ -263,7 +263,7 @@ class SincFilter(torch_nn.Module):
     """
 
     def __init__(self, filter_order):
-        super(SincFilter, self).__init__()
+        super().__init__()
         # Make the filter oder an odd number
         #  [-(M-1)/2, ... 0, (M-1)/2]
         #
@@ -357,7 +357,7 @@ class UpSampleLayer(torch_nn.Module):
     """
 
     def __init__(self, feature_dim, up_sampling_factor, smoothing=False):
-        super(UpSampleLayer, self).__init__()
+        super().__init__()
         # wrap a up_sampling layer
         self.scale_factor = up_sampling_factor
         self.l_upsamp = torch_nn.Upsample(scale_factor=self.scale_factor)
@@ -383,7 +383,7 @@ class NeuralFilterBlock(torch_nn.Module):
     """Wrapper over a single filter block"""
 
     def __init__(self, signal_size, hidden_size, kernel_size=3, conv_num=10):
-        super(NeuralFilterBlock, self).__init__()
+        super().__init__()
         self.signal_size = signal_size
         self.hidden_size = hidden_size
         self.kernel_size = kernel_size
@@ -468,7 +468,7 @@ class SineGen(torch_nn.Module):
         voiced_threshold=0,
         flag_for_pulse=False,
     ):
-        super(SineGen, self).__init__()
+        super().__init__()
         self.sine_amp = sine_amp
         self.noise_std = noise_std
         self.harmonic_num = harmonic_num
@@ -617,7 +617,7 @@ class CondModuleHnSincNSF(torch_nn.Module):
         upsample_params={},
         concat_norm_f0=True,
     ):
-        super(CondModuleHnSincNSF, self).__init__()
+        super().__init__()
 
         # input feature dimension
         self.input_dim = input_dim
@@ -748,7 +748,7 @@ class SourceModuleHnNSF(torch_nn.Module):
         add_noise_std=0.003,
         voiced_threshod=0,
     ):
-        super(SourceModuleHnNSF, self).__init__()
+        super().__init__()
 
         self.sine_amp = sine_amp
         self.noise_std = add_noise_std
@@ -809,7 +809,7 @@ class FilterModuleHnSincNSF(torch_nn.Module):
         kernel_size=3,
         conv_num_in_block=10,
     ):
-        super(FilterModuleHnSincNSF, self).__init__()
+        super().__init__()
         self.signal_size = signal_size
         self.hidden_size = hidden_size
         self.kernel_size = kernel_size
@@ -886,7 +886,7 @@ class HnSincNSF(torch_nn.Module):
         upsample_params=None,
         concat_norm_f0=True,
     ):
-        super(HnSincNSF, self).__init__()
+        super().__init__()
 
         self.in_dim = cin_channels
         self.out_dim = out_channels

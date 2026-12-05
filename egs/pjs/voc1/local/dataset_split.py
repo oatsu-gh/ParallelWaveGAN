@@ -2,7 +2,6 @@ import argparse
 import os
 import shutil
 
-
 UTT_PREFIX = "pjs"
 DEV_LIST = [
     "pjs002",
@@ -56,15 +55,13 @@ def makedir(data_url):
 
 
 def process_text_info(text):
-    info = open(text, "r", encoding="utf-8")
+    info = open(text, encoding="utf-8")
     label_info = []
     text_info = []
     for line in info.readlines():
         line = line.strip().split()
         label_info.append(
-            "{} {} {}".format(
-                float(line[0]) / 1e7, float(line[1]) / 1e7, line[2].strip()
-            )
+            f"{float(line[0]) / 1e7} {float(line[1]) / 1e7} {line[2].strip()}"
         )
         text_info.append(line[2].strip())
     return " ".join(label_info), " ".join(text_info)
@@ -86,7 +83,7 @@ def process_subset(src_data, subset, check_func, fs):
             continue
         if folder == "background_noise":
             continue
-        utt_id = "{}_{}".format(UTT_PREFIX, pack_zero(folder))
+        utt_id = f"{UTT_PREFIX}_{pack_zero(folder)}"
 
         makedir(os.path.join(fixed_data, folder))
         cmd = (
@@ -98,14 +95,14 @@ def process_subset(src_data, subset, check_func, fs):
 
         wavscp.write(
             "{} {}\n".format(
-                utt_id, os.path.join(fixed_data, folder, "{}_bits16.wav".format(folder))
+                utt_id, os.path.join(fixed_data, folder, f"{folder}_bits16.wav")
             )
         )
-        utt2spk.write("{} {}\n".format(utt_id, UTT_PREFIX))
+        utt2spk.write(f"{utt_id} {UTT_PREFIX}\n")
         label_info, text_info = process_text_info(
-            os.path.join(src_data, folder, "{}.lab".format(folder))
+            os.path.join(src_data, folder, f"{folder}.lab")
         )
-        label_scp.write("{} {}\n".format(utt_id, label_info))
+        label_scp.write(f"{utt_id} {label_info}\n")
 
 
 if __name__ == "__main__":

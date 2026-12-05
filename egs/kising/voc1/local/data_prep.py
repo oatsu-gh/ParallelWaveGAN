@@ -1,5 +1,6 @@
 import argparse
 import os
+
 import librosa
 import numpy as np
 
@@ -27,14 +28,12 @@ def test_check(song):
 
 
 def process_text_info(text):
-    info = open(text, "r", encoding="utf-8")
+    info = open(text, encoding="utf-8")
     label_info = []
     text_info = []
     for line in info.readlines():
         line = line.strip().split()
-        label_info.append(
-            "{} {} {}".format(float(line[0]), float(line[1]), line[2].strip())
-        )
+        label_info.append(f"{float(line[0])} {float(line[1])} {line[2].strip()}")
         text_info.append(line[2].strip())
     return " ".join(label_info), " ".join(text_info)
 
@@ -61,7 +60,7 @@ def process_subset(args, set_name, check_func):
             continue
 
         utt = song.split("_")[0]
-        utt_id = "{}_{}".format(UTT_PREFIX, pack_zero(utt))
+        utt_id = f"{UTT_PREFIX}_{pack_zero(utt)}"
 
         cmd = (
             f"sox {os.path.join(src_wavdir, song)} -c 1 -t wavpcm -b 16 -r"
@@ -75,11 +74,11 @@ def process_subset(args, set_name, check_func):
             )
         )
 
-        utt2spk.write("{} {}\n".format(utt_id, UTT_PREFIX))
+        utt2spk.write(f"{utt_id} {UTT_PREFIX}\n")
         label_info, text_info = process_text_info(
-            os.path.join(src_labeldir, "0{}_align_all.txt".format(utt))
+            os.path.join(src_labeldir, f"0{utt}_align_all.txt")
         )
-        label.write("{} {}\n".format(utt_id, label_info))
+        label.write(f"{utt_id} {label_info}\n")
 
 
 if __name__ == "__main__":

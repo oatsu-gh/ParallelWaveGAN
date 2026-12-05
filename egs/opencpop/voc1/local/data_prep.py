@@ -1,5 +1,6 @@
 import argparse
 import os
+
 import librosa
 import numpy as np
 
@@ -16,7 +17,7 @@ def process_utterance(wavscp, utt2spk, audio_dir, wav_dumpdir, segment, tgt_sr=2
     )
     os.system(cmd)
 
-    wavscp.write("{} {}_bits16.wav\n".format(uid, os.path.join(wav_dumpdir, uid)))
+    wavscp.write(f"{uid} {os.path.join(wav_dumpdir, uid)}_bits16.wav\n")
 
 
 def process_subset(args, set_name):
@@ -33,7 +34,6 @@ def process_subset(args, set_name):
 
     with open(
         os.path.join(args.src_data, "segments", set_name + ".txt"),
-        "r",
         encoding="utf-8",
     ) as f:
         segments = f.read().strip().split("\n")

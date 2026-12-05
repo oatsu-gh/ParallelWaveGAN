@@ -13,12 +13,16 @@ from collections import defaultdict
 
 import matplotlib
 import numpy as np
-import parallel_wavegan
-import parallel_wavegan.models
-import parallel_wavegan.optimizers
 import soundfile as sf
 import torch
 import yaml
+from tensorboardX import SummaryWriter
+from torch.utils.data import DataLoader
+from tqdm import tqdm
+
+import parallel_wavegan
+import parallel_wavegan.models
+import parallel_wavegan.optimizers
 from parallel_wavegan.datasets import AudioMelDataset, AudioMelSCPDataset
 from parallel_wavegan.layers import PQMF
 from parallel_wavegan.losses import (
@@ -29,9 +33,6 @@ from parallel_wavegan.losses import (
     MultiResolutionSTFTLoss,
 )
 from parallel_wavegan.utils import read_hdf5
-from tensorboardX import SummaryWriter
-from torch.utils.data import DataLoader
-from tqdm import tqdm
 
 # set to avoid matplotlib error in CLI environment
 matplotlib.use("Agg")

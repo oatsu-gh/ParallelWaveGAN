@@ -1,17 +1,15 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
 
 """Distributed process launcher.
 
 This code is modified from https://github.com/pytorch/pytorch/blob/v1.3.0/torch/distributed/launch.py.
 
 """
+
 import os
 import subprocess
 import sys
-
-from argparse import ArgumentParser
-from argparse import REMAINDER
+from argparse import REMAINDER, ArgumentParser
 
 
 def parse_args():
@@ -160,7 +158,7 @@ def main():
             cmd.append(args.training_script)
 
         if not args.use_env:
-            cmd.append("--local_rank={}".format(local_rank))
+            cmd.append(f"--local_rank={local_rank}")
 
         cmd.extend(args.training_script_args)
 

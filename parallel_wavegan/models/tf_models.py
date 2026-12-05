@@ -1,17 +1,16 @@
-# -*- coding: utf-8 -*-
-
 # Copyright 2020 MINH ANH (@dathudeptrai)
 #  MIT License (https://opensource.org/licenses/MIT)
 
 """Tensorflow MelGAN modules complatible with pytorch."""
 
+import numpy as np
 import tensorflow as tf
 
-import numpy as np
-
-from parallel_wavegan.layers.tf_layers import TFConvTranspose1d
-from parallel_wavegan.layers.tf_layers import TFReflectionPad1d
-from parallel_wavegan.layers.tf_layers import TFResidualStack
+from parallel_wavegan.layers.tf_layers import (
+    TFConvTranspose1d,
+    TFReflectionPad1d,
+    TFResidualStack,
+)
 
 
 class TFMelGANGenerator(tf.keras.layers.Layer):
@@ -55,7 +54,7 @@ class TFMelGANGenerator(tf.keras.layers.Layer):
             use_causal_conv (bool): Whether to use causal convolution.
 
         """
-        super(TFMelGANGenerator, self).__init__()
+        super().__init__()
 
         # check hyper parameters is valid
         assert not use_causal_conv, "Not supported yet."

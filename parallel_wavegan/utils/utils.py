@@ -1,5 +1,3 @@
-# -*- coding: utf-8 -*-
-
 # Copyright 2019 Tomoki Hayashi
 #  MIT License (https://opensource.org/licenses/MIT)
 
@@ -12,12 +10,11 @@ import re
 import sys
 import tarfile
 
-from filelock import FileLock
-
 import h5py
 import numpy as np
 import torch
 import yaml
+from filelock import FileLock
 from packaging.version import Version
 
 PRETRAINED_MODEL_LIST = {
@@ -154,7 +151,7 @@ def write_hdf5(hdf5_name, hdf5_path, write_data, is_overwrite=True):
     hdf5_file.close()
 
 
-class HDF5ScpLoader(object):
+class HDF5ScpLoader:
     """Loader class for a fests.scp file of hdf5 file.
 
     Examples:
@@ -238,7 +235,7 @@ class HDF5ScpLoader(object):
             yield self[key]
 
 
-class NpyScpLoader(object):
+class NpyScpLoader:
     """Loader class for a fests.scp file of npy file.
 
     Examples:
@@ -394,9 +391,9 @@ def download_pretrained_model(tag_or_url, download_dir=None):
         tag = tag_or_url
     else:
         # get google drive id from the url link
-        assert (
-            "drive.google.com" in tag_or_url
-        ), "Unknown URL format. Please use google drive for the model."
+        assert "drive.google.com" in tag_or_url, (
+            "Unknown URL format. Please use google drive for the model."
+        )
         p = re.compile(r"/[-\w]{25,}")
         id_ = p.findall(tag_or_url)[0][1:]
         tag = id_

@@ -5,14 +5,14 @@ import os
 import sys
 
 
-class LabelInfo(object):
+class LabelInfo:
     def __init__(self, start, end, label_id):
         self.label_id = label_id
         self.start = start
         self.end = end
 
 
-class SegInfo(object):
+class SegInfo:
     def __init__(self):
         self.segs = []
         self.start = -1
@@ -100,8 +100,8 @@ if __name__ == "__main__":
     args.threshold *= 1e-3
     segments = []
 
-    wavscp = open(os.path.join(args.scp, "wav.scp"), "r", encoding="utf-8")
-    label = open(os.path.join(args.scp, "label"), "r", encoding="utf-8")
+    wavscp = open(os.path.join(args.scp, "wav.scp"), encoding="utf-8")
+    label = open(os.path.join(args.scp, "label"), encoding="utf-8")
 
     update_segments = open(
         os.path.join(args.scp, "segments.tmp"), "w", encoding="utf-8"
@@ -110,7 +110,7 @@ if __name__ == "__main__":
     for wav_line in wavscp:
         label_line = label.readline()
         if not label_line:
-            raise ValueError("not match label and wav.scp in {}".format(args.scp))
+            raise ValueError(f"not match label and wav.scp in {args.scp}")
 
         wavline = wav_line.strip().split(" ")
         recording_id = wavline[0]
@@ -127,8 +127,8 @@ if __name__ == "__main__":
 
     for file in segments:
         for key, val in file.items():
-            segment_begin = "{:.3f}".format(val[0][0])
-            segment_end = "{:.3f}".format(val[-1][1])
+            segment_begin = f"{val[0][0]:.3f}"
+            segment_end = f"{val[-1][1]:.3f}"
 
             update_segments.write(
                 "{} {} {} {}\n".format(

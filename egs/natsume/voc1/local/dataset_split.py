@@ -2,7 +2,6 @@ import argparse
 import os
 import shutil
 
-
 UTT_PREFIX = "natsume"
 DEV_LIST = ["9", "22", "38", "43", "44"]
 TEST_LIST = ["2", "13", "24", "25", "27"]
@@ -34,14 +33,12 @@ def makedir(data_url):
 
 
 def process_text_info(text):
-    info = open(text, "r", encoding="utf-8")
+    info = open(text, encoding="utf-8")
     label_info = []
     text_info = []
     for line in info.readlines():
         line = line.strip().split()
-        label_info.append(
-            "{} {} {}".format(float(line[0]), float(line[1]), line[2].strip())
-        )
+        label_info.append(f"{float(line[0])} {float(line[1])} {line[2].strip()}")
         text_info.append(line[2].strip())
     return " ".join(label_info), " ".join(text_info)
 
@@ -59,7 +56,7 @@ def process_subset(src_data, subset, check_func, fs):
         song_index = str(song_index)
         if not check_func(song_index):
             continue
-        utt_id = "{}_{}".format(UTT_PREFIX, pack_zero(song_index))
+        utt_id = f"{UTT_PREFIX}_{pack_zero(song_index)}"
 
         cmd = (
             f"sox {os.path.join(src_data, 'wav', song_index)}.wav -c 1 -t wavpcm -b 16"
@@ -70,14 +67,14 @@ def process_subset(src_data, subset, check_func, fs):
 
         wavscp.write(
             "{} {}\n".format(
-                utt_id, os.path.join(fixed_data, "{}_bits16.wav".format(song_index))
+                utt_id, os.path.join(fixed_data, f"{song_index}_bits16.wav")
             )
         )
-        utt2spk.write("{} {}\n".format(utt_id, UTT_PREFIX))
+        utt2spk.write(f"{utt_id} {UTT_PREFIX}\n")
         label_info, text_info = process_text_info(
-            os.path.join(src_data, "mono_label", "{}.lab".format(song_index))
+            os.path.join(src_data, "mono_label", f"{song_index}.lab")
         )
-        label_scp.write("{} {}\n".format(utt_id, label_info))
+        label_scp.write(f"{utt_id} {label_info}\n")
 
 
 if __name__ == "__main__":

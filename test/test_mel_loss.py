@@ -5,7 +5,6 @@
 
 """Test code for Mel-spectrogram loss modules."""
 
-
 import numpy as np
 import torch
 

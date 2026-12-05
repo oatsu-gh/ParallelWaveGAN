@@ -2,7 +2,6 @@ import argparse
 import os
 import shutil
 
-
 UTT_PREFIX = "csd"
 DEV_LIST = ["046"]
 TEST_LIST = ["047", "048", "049", "050"]
@@ -40,16 +39,14 @@ def makedir(data_url):
 
 
 def process_text_info(text):
-    info = open(text, "r", encoding="utf-8")
+    info = open(text, encoding="utf-8")
     label_info = []
     text_info = []
     for line in info.readlines():
         line = line.strip().split(",")
         if line[0] == "start":
             continue
-        label_info.append(
-            "{} {} {}".format(float(line[0]), float(line[1]), line[3].strip())
-        )
+        label_info.append(f"{float(line[0])} {float(line[1])} {line[3].strip()}")
         text_info.append(line[3].strip())
     return " ".join(label_info), " ".join(text_info)
 
@@ -60,29 +57,28 @@ def process_subset(src_data, subset, check_func, dump_dir, fs):
     wavscp = open(os.path.join(subset, "wav.scp"), "w", encoding="utf-8")
     label_scp = open(os.path.join(subset, "label"), "w", encoding="utf-8")
     for csv in os.listdir(os.path.join(src_data, "csv")):
-
         if not os.path.isfile(os.path.join(src_data, "csv", csv)):
             continue
         if not check_func(csv):
             continue
         song_name = csv[:-4]
-        utt_id = "{}_{}".format(UTT_PREFIX, pack_zero(song_name))
+        utt_id = f"{UTT_PREFIX}_{pack_zero(song_name)}"
         cmd = "sox -t wavpcm {} -c 1 -t wavpcm -b 16 -r {} {}".format(
-            os.path.join(src_data, "wav", "{}.wav".format(song_name)),
+            os.path.join(src_data, "wav", f"{song_name}.wav"),
             fs,
-            os.path.join(dump_dir, "{}.wav".format(song_name)),
+            os.path.join(dump_dir, f"{song_name}.wav"),
         )
         os.system(cmd)
         wavscp.write(
             "{} {}\n".format(
                 utt_id,
-                os.path.abspath(os.path.join(dump_dir, "{}.wav".format(song_name))),
+                os.path.abspath(os.path.join(dump_dir, f"{song_name}.wav")),
             )
         )
         label_info, text_info = process_text_info(
-            os.path.join(src_data, "csv", "{}.csv".format(song_name))
+            os.path.join(src_data, "csv", f"{song_name}.csv")
         )
-        label_scp.write("{} {}\n".format(utt_id, label_info))
+        label_scp.write(f"{utt_id} {label_info}\n")
 
 
 if __name__ == "__main__":

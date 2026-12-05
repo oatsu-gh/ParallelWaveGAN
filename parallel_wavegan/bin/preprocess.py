@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
 
 # Copyright 2019 Tomoki Hayashi
 #  MIT License (https://opensource.org/licenses/MIT)
@@ -14,11 +13,9 @@ import librosa
 import numpy as np
 import soundfile as sf
 import yaml
-
 from tqdm import tqdm
 
-from parallel_wavegan.datasets import AudioDataset
-from parallel_wavegan.datasets import AudioSCPDataset
+from parallel_wavegan.datasets import AudioDataset, AudioSCPDataset
 from parallel_wavegan.utils import write_hdf5
 
 
@@ -192,12 +189,12 @@ def main():
     for utt_id, (audio, fs) in tqdm(dataset):
         # check
         assert len(audio.shape) == 1, f"{utt_id} seems to be multi-channel signal."
-        assert (
-            np.abs(audio).max() <= 1.0
-        ), f"{utt_id} seems to be different from 16 bit PCM."
-        assert (
-            fs == config["sampling_rate"]
-        ), f"{utt_id} seems to have a different sampling rate."
+        assert np.abs(audio).max() <= 1.0, (
+            f"{utt_id} seems to be different from 16 bit PCM."
+        )
+        assert fs == config["sampling_rate"], (
+            f"{utt_id} seems to have a different sampling rate."
+        )
 
         # trim silence
         if config["trim_silence"]:

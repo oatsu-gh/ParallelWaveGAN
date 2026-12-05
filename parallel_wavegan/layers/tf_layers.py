@@ -1,5 +1,3 @@
-# -*- coding: utf-8 -*-
-
 # Copyright 2020 MINH ANH (@dathudeptrai)
 #  MIT License (https://opensource.org/licenses/MIT)
 
@@ -18,7 +16,7 @@ class TFReflectionPad1d(tf.keras.layers.Layer):
             padding_size (int): Padding size.
 
         """
-        super(TFReflectionPad1d, self).__init__()
+        super().__init__()
         self.padding_size = padding_size
 
     @tf.function
@@ -52,7 +50,7 @@ class TFConvTranspose1d(tf.keras.layers.Layer):
             padding (str): Padding type ("same" or "valid").
 
         """
-        super(TFConvTranspose1d, self).__init__()
+        super().__init__()
         self.conv1d_transpose = tf.keras.layers.Conv2DTranspose(
             filters=channels,
             kernel_size=(kernel_size, 1),
@@ -100,7 +98,7 @@ class TFResidualStack(tf.keras.layers.Layer):
             padding (str): Padding type ("same" or "valid").
 
         """
-        super(TFResidualStack, self).__init__()
+        super().__init__()
         self.block = [
             getattr(tf.keras.layers, nonlinear_activation)(
                 **nonlinear_activation_params

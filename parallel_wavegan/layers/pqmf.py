@@ -28,7 +28,7 @@ def design_prototype_filter(taps=62, cutoff_ratio=0.142, beta=9.0):
     .. _`A Kaiser window approach for the design of prototype filters of cosine modulated filterbanks`:
         https://ieeexplore.ieee.org/abstract/document/681427
 
-    """ #noqa
+    """
 
     # check the arguments are valid
     assert taps % 2 == 0, "The number of taps mush be even number."
@@ -46,7 +46,7 @@ def design_prototype_filter(taps=62, cutoff_ratio=0.142, beta=9.0):
     w = kaiser(taps + 1, beta)
     h = h_i * w
 
-    return h  # noqa
+    return h
 
 
 class PQMF(torch.nn.Module):
