@@ -9,6 +9,7 @@ import argparse
 import logging
 import os
 import time
+from typing import Any
 
 import numpy as np
 import soundfile as sf
@@ -147,7 +148,7 @@ def main() -> None:
 
     # setup model
     device = torch.device("cuda") if torch.cuda.is_available() else torch.device("cpu")
-    model = load_model(args.checkpoint, config)
+    model: Any = load_model(args.checkpoint, config)  # model-specific methods are used
     logging.info(f"Loaded model parameters from {args.checkpoint}.")
     if args.normalize_before:
         assert hasattr(model, "mean"), "Feature stats are not registered."

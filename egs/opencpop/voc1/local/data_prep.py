@@ -1,9 +1,15 @@
 import argparse
 import os
+from typing import TextIO
 
 
 def process_utterance(
-    wavscp, utt2spk, audio_dir, wav_dumpdir, segment, tgt_sr=24000
+    wavscp: TextIO,
+    utt2spk: TextIO,
+    audio_dir: str,
+    wav_dumpdir: str,
+    segment: str,
+    tgt_sr: int = 24000,
 ) -> None:
     uid, _, _phns, _notes, _syb_dur, _phn_dur, _keep = segment.strip().split("|")
 
@@ -19,22 +25,23 @@ def process_utterance(
     wavscp.write(f"{uid} {os.path.join(wav_dumpdir, uid)}_bits16.wav\n")
 
 
-def process_subset(args, set_name) -> None:
+def process_subset(args: argparse.Namespace, set_name: str) -> None:
     if not os.path.exists(args.tgt_dir):
         os.makedirs(args.tgt_dir)
     if not os.path.exists(os.path.join(args.tgt_dir, set_name)):
         os.makedirs(os.path.join(args.tgt_dir, set_name))
-    wavscp = open(
-        os.path.join(args.tgt_dir, set_name, "wav.scp"), "w", encoding="utf-8"
-    )
-    utt2spk = open(
-        os.path.join(args.tgt_dir, set_name, "utt2spk"), "w", encoding="utf-8"
-    )
-
-    with open(
-        os.path.join(args.src_data, "segments", set_name + ".txt"),
-        encoding="utf-8",
-    ) as f:
+    with (
+        open(
+            os.path.join(args.tgt_dir, set_name, "wav.scp"), "w", encoding="utf-8"
+        ) as wavscp,
+        open(
+            os.path.join(args.tgt_dir, set_name, "utt2spk"), "w", encoding="utf-8"
+        ) as utt2spk,
+        open(
+            os.path.join(args.src_data, "segments", set_name + ".txt"),
+            encoding="utf-8",
+        ) as f,
+    ):
         segments = f.read().strip().split("\n")
         for segment in segments:
             process_utterance(

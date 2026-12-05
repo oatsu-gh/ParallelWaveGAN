@@ -4,6 +4,7 @@
 #  MIT License (https://opensource.org/licenses/MIT)
 
 import logging
+from typing import Any
 
 import numpy as np
 import pytest
@@ -28,15 +29,18 @@ logging.basicConfig(
 
 def test_conv_initialization() -> None:
     conv = Conv1d(10, 10, 3, bias=True)
+    assert conv.bias is not None
     np.testing.assert_array_equal(
         conv.bias.data.numpy(), np.zeros_like(conv.bias.data.numpy())
     )
     conv1x1 = Conv1d1x1(10, 10, bias=True)
+    assert conv1x1.bias is not None
     np.testing.assert_array_equal(
         conv1x1.bias.data.numpy(), np.zeros_like(conv1x1.bias.data.numpy())
     )
     kernel_size = (10, 10)
     conv2d = Conv2d(10, 10, kernel_size, bias=True)
+    assert conv2d.bias is not None
     # NOTE: float32 weight vs float64 expectation (NumPy 2 promotion rules)
     np.testing.assert_allclose(
         conv2d.weight.data.numpy(),
@@ -48,6 +52,7 @@ def test_conv_initialization() -> None:
     )
     kernel_size = (1, 10)
     conv2d = Conv2d(10, 10, kernel_size, bias=True)
+    assert conv2d.bias is not None
     # NOTE: float32 weight vs float64 expectation (NumPy 2 promotion rules)
     np.testing.assert_allclose(
         conv2d.weight.data.numpy(),
@@ -66,7 +71,7 @@ def test_conv_initialization() -> None:
         (True),
     ],
 )
-def test_upsample(use_causal_conv) -> None:
+def test_upsample(use_causal_conv: bool) -> None:
     length = 10
     scales = [4, 4]
     x = torch.randn(1, 10, length)
@@ -102,7 +107,9 @@ def test_upsample(use_causal_conv) -> None:
         (5, 3, "ReflectionPad1d", {}),
     ],
 )
-def test_causal_conv(kernel_size, dilation, pad, pad_params) -> None:
+def test_causal_conv(
+    kernel_size: int, dilation: int, pad: str, pad_params: dict[str, Any]
+) -> None:
     x = torch.randn(1, 1, 32)
     conv = CausalConv1d(1, 1, kernel_size, dilation, pad=pad, pad_params=pad_params)
     y1 = conv(x)
@@ -124,7 +131,7 @@ def test_causal_conv(kernel_size, dilation, pad, pad_params) -> None:
         (10, 5),
     ],
 )
-def test_causal_conv_transpose(kernel_size, stride) -> None:
+def test_causal_conv_transpose(kernel_size: int, stride: int) -> None:
     deconv = CausalConvTranspose1d(1, 1, kernel_size, stride)
     x = torch.randn(1, 1, 32)
     y1 = deconv(x)
@@ -144,7 +151,7 @@ def test_causal_conv_transpose(kernel_size, stride) -> None:
         (4),
     ],
 )
-def test_pqmf(subbands) -> None:
+def test_pqmf(subbands: int) -> None:
     pqmf = PQMF(subbands)
     x = torch.randn(1, 1, subbands * 32)
     y = pqmf.analysis(x)

@@ -3,8 +3,10 @@
 
 """Tensorflow MelGAN modules complatible with pytorch."""
 
+from typing import Any
+
 import numpy as np
-import tensorflow as tf
+import tensorflow as tf  # ty: ignore[import-not-found]  # tensorflow は Python 3.15 wheel が無く未インストール
 
 from parallel_wavegan.layers.tf_layers import (
     TFConvTranspose1d,
@@ -18,21 +20,21 @@ class TFMelGANGenerator(tf.keras.layers.Layer):
 
     def __init__(
         self,
-        in_channels=80,
-        out_channels=1,
-        kernel_size=7,
-        channels=512,
-        bias=True,
-        upsample_scales=None,
-        stack_kernel_size=3,
-        stacks=3,
-        nonlinear_activation="LeakyReLU",
-        nonlinear_activation_params=None,
-        pad="ReflectionPad1d",
-        pad_params=None,
-        use_final_nonlinear_activation=True,
-        use_weight_norm=True,
-        use_causal_conv=False,
+        in_channels: int = 80,
+        out_channels: int = 1,
+        kernel_size: int = 7,
+        channels: int = 512,
+        bias: bool = True,
+        upsample_scales: list[int] | None = None,
+        stack_kernel_size: int = 3,
+        stacks: int = 3,
+        nonlinear_activation: str = "LeakyReLU",
+        nonlinear_activation_params: dict[str, Any] | None = None,
+        pad: str = "ReflectionPad1d",
+        pad_params: dict[str, Any] | None = None,
+        use_final_nonlinear_activation: bool = True,
+        use_weight_norm: bool = True,
+        use_causal_conv: bool = False,
     ) -> None:
         """Initialize TFMelGANGenerator module.
 
@@ -127,7 +129,7 @@ class TFMelGANGenerator(tf.keras.layers.Layer):
     @tf.function(
         input_signature=[tf.TensorSpec(shape=[None, None, 80], dtype=tf.float32)]
     )
-    def call(self, c):
+    def call(self, c: tf.Tensor) -> tf.Tensor:
         """Calculate forward propagation.
 
         Args:

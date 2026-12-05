@@ -6,6 +6,7 @@
 """Test code for StyleMelGAN modules."""
 
 import logging
+from typing import Any
 
 import numpy as np
 import pytest
@@ -25,8 +26,8 @@ logging.basicConfig(
 )
 
 
-def make_style_melgan_generator_args(**kwargs):
-    defaults = dict(
+def make_style_melgan_generator_args(**kwargs: object) -> dict[str, Any]:
+    defaults: dict[str, Any] = dict(
         in_channels=128,
         aux_channels=80,
         channels=64,
@@ -46,8 +47,8 @@ def make_style_melgan_generator_args(**kwargs):
     return defaults
 
 
-def make_style_melgan_discriminator_args(**kwargs):
-    defaults = dict(
+def make_style_melgan_discriminator_args(**kwargs: object) -> dict[str, Any]:
+    defaults: dict[str, Any] = dict(
         repeats=2,
         window_sizes=[512, 1024, 2048, 4096],
         pqmf_params=[
@@ -81,7 +82,7 @@ def make_style_melgan_discriminator_args(**kwargs):
         {"repeats": 4},
     ],
 )
-def test_style_melgan_discriminator(dict_d) -> None:
+def test_style_melgan_discriminator(dict_d: dict[str, Any]) -> None:
     batch_size = 4
     batch_length = 2**14
     args_d = make_style_melgan_discriminator_args(**dict_d)
@@ -99,7 +100,7 @@ def test_style_melgan_discriminator(dict_d) -> None:
         {"noise_upsample_scales": [4, 4, 4]},
     ],
 )
-def test_style_melgan_generator(dict_g) -> None:
+def test_style_melgan_generator(dict_g: dict[str, Any]) -> None:
     args_g = make_style_melgan_generator_args(**dict_g)
     batch_size = 4
     batch_length = np.prod(args_g["noise_upsample_scales"]) * np.prod(
@@ -132,7 +133,12 @@ def test_style_melgan_generator(dict_g) -> None:
         ({"gated_function": "sigmoid"}, {}, {}, "mse"),
     ],
 )
-def test_style_melgan_trainable(dict_g, dict_d, dict_loss, loss_type) -> None:
+def test_style_melgan_trainable(
+    dict_g: dict[str, Any],
+    dict_d: dict[str, Any],
+    dict_loss: dict[str, Any],
+    loss_type: str,
+) -> None:
     # setup
     args_g = make_style_melgan_generator_args(**dict_g)
     args_d = make_style_melgan_discriminator_args(**dict_d)

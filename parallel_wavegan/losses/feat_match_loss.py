@@ -3,6 +3,8 @@
 
 """Feature matching loss modules."""
 
+from typing import Any
+
 import torch
 import torch.nn.functional as F
 
@@ -12,9 +14,9 @@ class FeatureMatchLoss(torch.nn.Module):
 
     def __init__(
         self,
-        average_by_layers=True,
-        average_by_discriminators=True,
-        include_final_outputs=False,
+        average_by_layers: bool = True,
+        average_by_discriminators: bool = True,
+        include_final_outputs: bool = False,
     ) -> None:
         """Initialize FeatureMatchLoss module."""
         super().__init__()
@@ -22,7 +24,9 @@ class FeatureMatchLoss(torch.nn.Module):
         self.average_by_discriminators = average_by_discriminators
         self.include_final_outputs = include_final_outputs
 
-    def forward(self, feats_hat, feats):
+    def forward(
+        self, feats_hat: list[list[torch.Tensor]], feats: list[list[torch.Tensor]]
+    ) -> torch.Tensor:
         """Calcualate feature matching loss.
 
         Args:
@@ -35,7 +39,7 @@ class FeatureMatchLoss(torch.nn.Module):
             Tensor: Feature matching loss value.
 
         """
-        feat_match_loss = 0.0
+        feat_match_loss: Any = 0.0
         for i, (feats_hat_, feats_) in enumerate(zip(feats_hat, feats, strict=False)):  # noqa: B007 (used after the loop)
             feat_match_loss_ = 0.0
             if not self.include_final_outputs:

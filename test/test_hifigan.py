@@ -6,6 +6,7 @@
 """Test code for HiFi-GAN modules."""
 
 import logging
+from typing import Any
 
 import numpy as np
 import pytest
@@ -29,8 +30,8 @@ logging.basicConfig(
 )
 
 
-def make_hifigan_generator_args(**kwargs):
-    defaults = dict(
+def make_hifigan_generator_args(**kwargs: object) -> dict[str, Any]:
+    defaults: dict[str, Any] = dict(
         in_channels=80,
         out_channels=1,
         channels=512,
@@ -50,8 +51,10 @@ def make_hifigan_generator_args(**kwargs):
     return defaults
 
 
-def make_hifigan_multi_scale_multi_period_discriminator_args(**kwargs):
-    defaults = dict(
+def make_hifigan_multi_scale_multi_period_discriminator_args(
+    **kwargs: object,
+) -> dict[str, Any]:
+    defaults: dict[str, Any] = dict(
         scales=3,
         scale_downsample_pooling="AvgPool1d",
         scale_downsample_pooling_params={
@@ -102,7 +105,9 @@ def make_hifigan_multi_scale_multi_period_discriminator_args(**kwargs):
         ({"use_additional_convs": False}, {}, {}),
     ],
 )
-def test_hifigan_trainable(dict_g, dict_d, dict_loss) -> None:
+def test_hifigan_trainable(
+    dict_g: dict[str, Any], dict_d: dict[str, Any], dict_loss: dict[str, Any]
+) -> None:
     # setup
     batch_size = 4
     batch_length = 2**13
@@ -192,7 +197,7 @@ def test_hifigan_trainable(dict_g, dict_d, dict_loss) -> None:
         ),
     ],
 )
-def test_causal_hifigan(dict_g) -> None:
+def test_causal_hifigan(dict_g: dict[str, Any]) -> None:
     batch_size = 4
     batch_length = 8192
     args_g = make_hifigan_generator_args(**dict_g)

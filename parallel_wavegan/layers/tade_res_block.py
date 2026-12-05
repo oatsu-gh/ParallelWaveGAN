@@ -13,12 +13,12 @@ class TADELayer(torch.nn.Module):
 
     def __init__(
         self,
-        in_channels=64,
-        aux_channels=80,
-        kernel_size=9,
-        bias=True,
-        upsample_factor=2,
-        upsample_mode="nearest",
+        in_channels: int = 64,
+        aux_channels: int = 80,
+        kernel_size: int = 9,
+        bias: bool = True,
+        upsample_factor: int = 2,
+        upsample_mode: str = "nearest",
     ) -> None:
         """Initilize TADE layer."""
         super().__init__()
@@ -49,7 +49,9 @@ class TADELayer(torch.nn.Module):
             scale_factor=upsample_factor, mode=upsample_mode
         )
 
-    def forward(self, x, c):
+    def forward(
+        self, x: torch.Tensor, c: torch.Tensor
+    ) -> tuple[torch.Tensor, torch.Tensor]:
         """Calculate forward propagation.
 
         Args:
@@ -77,14 +79,14 @@ class TADEResBlock(torch.nn.Module):
 
     def __init__(
         self,
-        in_channels=64,
-        aux_channels=80,
-        kernel_size=9,
-        dilation=2,
-        bias=True,
-        upsample_factor=2,
-        upsample_mode="nearest",
-        gated_function="softmax",
+        in_channels: int = 64,
+        aux_channels: int = 80,
+        kernel_size: int = 9,
+        dilation: int = 2,
+        bias: bool = True,
+        upsample_factor: int = 2,
+        upsample_mode: str = "nearest",
+        gated_function: str = "softmax",
     ) -> None:
         """Initialize TADEResBlock module."""
         super().__init__()
@@ -132,7 +134,9 @@ class TADEResBlock(torch.nn.Module):
         else:
             raise ValueError(f"{gated_function} is not supported.")
 
-    def forward(self, x, c):
+    def forward(
+        self, x: torch.Tensor, c: torch.Tensor
+    ) -> tuple[torch.Tensor, torch.Tensor]:
         """Calculate forward propagation.
 
         Args:

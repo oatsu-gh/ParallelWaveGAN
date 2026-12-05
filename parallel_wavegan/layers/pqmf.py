@@ -11,7 +11,9 @@ import torch.nn.functional as F
 from scipy.signal.windows import kaiser
 
 
-def design_prototype_filter(taps=62, cutoff_ratio=0.142, beta=9.0):
+def design_prototype_filter(
+    taps: int = 62, cutoff_ratio: float = 0.142, beta: float = 9.0
+) -> np.ndarray:
     """Design prototype filter for PQMF.
 
     This method is based on `A Kaiser window approach for the design of prototype
@@ -59,7 +61,17 @@ class PQMF(torch.nn.Module):
 
     """
 
-    def __init__(self, subbands=4, taps=62, cutoff_ratio=0.142, beta=9.0) -> None:
+    analysis_filter: torch.Tensor
+    synthesis_filter: torch.Tensor
+    updown_filter: torch.Tensor
+
+    def __init__(
+        self,
+        subbands: int = 4,
+        taps: int = 62,
+        cutoff_ratio: float = 0.142,
+        beta: float = 9.0,
+    ) -> None:
         """Initilize PQMF module.
 
         The cutoff_ratio and beta parameters are optimized for #subbands = 4.
@@ -118,7 +130,7 @@ class PQMF(torch.nn.Module):
         # keep padding info
         self.pad_fn = torch.nn.ConstantPad1d(taps // 2, 0.0)
 
-    def analysis(self, x):
+    def analysis(self, x: torch.Tensor) -> torch.Tensor:
         """Analysis with PQMF.
 
         Args:
@@ -131,7 +143,7 @@ class PQMF(torch.nn.Module):
         x = F.conv1d(self.pad_fn(x), self.analysis_filter)
         return F.conv1d(x, self.updown_filter, stride=self.subbands)
 
-    def synthesis(self, x):
+    def synthesis(self, x: torch.Tensor) -> torch.Tensor:
         """Synthesis with PQMF.
 
         Args:

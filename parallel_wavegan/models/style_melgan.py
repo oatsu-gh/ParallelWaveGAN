@@ -5,6 +5,7 @@
 
 import copy
 import logging
+from typing import Any, cast
 
 import numpy as np
 import torch
@@ -20,20 +21,20 @@ class StyleMelGANGenerator(torch.nn.Module):
 
     def __init__(
         self,
-        in_channels=128,
-        aux_channels=80,
-        channels=64,
-        out_channels=1,
-        kernel_size=9,
-        dilation=2,
-        bias=True,
-        noise_upsample_scales=None,
-        noise_upsample_activation="LeakyReLU",
-        noise_upsample_activation_params=None,
-        upsample_scales=None,
-        upsample_mode="nearest",
-        gated_function="softmax",
-        use_weight_norm=True,
+        in_channels: int = 128,
+        aux_channels: int = 80,
+        channels: int = 64,
+        out_channels: int = 1,
+        kernel_size: int = 9,
+        dilation: int = 2,
+        bias: bool = True,
+        noise_upsample_scales: list[int] | None = None,
+        noise_upsample_activation: str = "LeakyReLU",
+        noise_upsample_activation_params: dict[str, Any] | None = None,
+        upsample_scales: list[int] | None = None,
+        upsample_mode: str = "nearest",
+        gated_function: str = "softmax",
+        use_weight_norm: bool = True,
     ) -> None:
         """Initilize Style MelGAN generator.
 
@@ -87,7 +88,7 @@ class StyleMelGANGenerator(torch.nn.Module):
             ]
             in_chs = channels
         self.noise_upsample = torch.nn.Sequential(*noise_upsample)
-        self.noise_upsample_factor = np.prod(noise_upsample_scales)
+        self.noise_upsample_factor = int(np.prod(noise_upsample_scales))
 
         self.blocks = torch.nn.ModuleList()
         aux_chs = aux_channels
@@ -126,7 +127,7 @@ class StyleMelGANGenerator(torch.nn.Module):
         # reset parameters
         self.reset_parameters()
 
-    def forward(self, c, z=None):
+    def forward(self, c: torch.Tensor, z: torch.Tensor | None = None) -> torch.Tensor:
         """Calculate forward propagation.
 
         Args:
@@ -151,7 +152,7 @@ class StyleMelGANGenerator(torch.nn.Module):
     def remove_weight_norm(self) -> None:
         """Remove weight normalization module from all of the layers."""
 
-        def _remove_weight_norm(m) -> None:
+        def _remove_weight_norm(m: torch.nn.Module) -> None:
             try:
                 logging.debug(f"Weight norm is removed from {m}.")
                 torch.nn.utils.remove_weight_norm(m)
@@ -163,7 +164,7 @@ class StyleMelGANGenerator(torch.nn.Module):
     def apply_weight_norm(self) -> None:
         """Apply weight normalization module from all of the layers."""
 
-        def _apply_weight_norm(m) -> None:
+        def _apply_weight_norm(m: torch.nn.Module) -> None:
             if isinstance(m, (torch.nn.Conv1d, torch.nn.ConvTranspose1d)):
                 torch.nn.utils.parametrizations.weight_norm(m)
                 logging.debug(f"Weight norm is applied to {m}.")
@@ -173,14 +174,14 @@ class StyleMelGANGenerator(torch.nn.Module):
     def reset_parameters(self) -> None:
         """Reset parameters."""
 
-        def _reset_parameters(m) -> None:
+        def _reset_parameters(m: torch.nn.Module) -> None:
             if isinstance(m, (torch.nn.Conv1d, torch.nn.ConvTranspose1d)):
                 m.weight.data.normal_(0.0, 0.02)
                 logging.debug(f"Reset parameters in {m}.")
 
         self.apply(_reset_parameters)
 
-    def register_stats(self, stats) -> None:
+    def register_stats(self, stats: str) -> None:
         """Register stats for de-normalization as buffer.
 
         Args:
@@ -198,7 +199,9 @@ class StyleMelGANGenerator(torch.nn.Module):
         self.register_buffer("scale", torch.from_numpy(scale).float())
         logging.info("Successfully registered stats as buffer.")
 
-    def inference(self, c, normalize_before=False):
+    def inference(
+        self, c: torch.Tensor | np.ndarray, normalize_before: bool = False
+    ) -> torch.Tensor:
         """Perform inference.
 
         Args:
@@ -212,7 +215,7 @@ class StyleMelGANGenerator(torch.nn.Module):
         if not isinstance(c, torch.Tensor):
             c = torch.tensor(c, dtype=torch.float).to(next(self.parameters()).device)
         if normalize_before:
-            c = (c - self.mean) / self.scale
+            c = (c - cast(torch.Tensor, self.mean)) / cast(torch.Tensor, self.scale)
         c = c.transpose(1, 0).unsqueeze(0)
 
         # prepare noise input
@@ -247,11 +250,11 @@ class StyleMelGANDiscriminator(torch.nn.Module):
 
     def __init__(
         self,
-        repeats=2,
-        window_sizes=None,
-        pqmf_params=None,
-        discriminator_params=None,
-        use_weight_norm=True,
+        repeats: int = 2,
+        window_sizes: list[int] | None = None,
+        pqmf_params: list[list[Any]] | None = None,
+        discriminator_params: dict[str, Any] | None = None,
+        use_weight_norm: bool = True,
     ) -> None:
         """Initilize Style MelGAN discriminator.
 
@@ -312,7 +315,7 @@ class StyleMelGANDiscriminator(torch.nn.Module):
         # reset parameters
         self.reset_parameters()
 
-    def forward(self, x):
+    def forward(self, x: torch.Tensor) -> list[Any]:
         """Calculate forward propagation.
 
         Args:
@@ -329,7 +332,7 @@ class StyleMelGANDiscriminator(torch.nn.Module):
 
         return outs
 
-    def _forward(self, x):
+    def _forward(self, x: torch.Tensor) -> list[Any]:
         outs = []
         for idx, (ws, pqmf, disc) in enumerate(
             zip(self.window_sizes, self.pqmfs, self.discriminators, strict=False)
@@ -337,14 +340,14 @@ class StyleMelGANDiscriminator(torch.nn.Module):
             # NOTE(kan-bayashi): Is it ok to apply different window for real and fake samples?
             start_idx = np.random.randint(x.size(-1) - ws)
             x_ = x[:, :, start_idx : start_idx + ws]
-            x_ = pqmf(x_) if idx == 0 else pqmf.analysis(x_)
+            x_ = pqmf(x_) if idx == 0 else cast(PQMF, pqmf).analysis(x_)
             outs += [disc(x_)]
         return outs
 
     def apply_weight_norm(self) -> None:
         """Apply weight normalization module from all of the layers."""
 
-        def _apply_weight_norm(m) -> None:
+        def _apply_weight_norm(m: torch.nn.Module) -> None:
             if isinstance(m, (torch.nn.Conv1d, torch.nn.ConvTranspose1d)):
                 torch.nn.utils.parametrizations.weight_norm(m)
                 logging.debug(f"Weight norm is applied to {m}.")
@@ -354,7 +357,7 @@ class StyleMelGANDiscriminator(torch.nn.Module):
     def reset_parameters(self) -> None:
         """Reset parameters."""
 
-        def _reset_parameters(m) -> None:
+        def _reset_parameters(m: torch.nn.Module) -> None:
             if isinstance(m, (torch.nn.Conv1d, torch.nn.ConvTranspose1d)):
                 m.weight.data.normal_(0.0, 0.02)
                 logging.debug(f"Reset parameters in {m}.")

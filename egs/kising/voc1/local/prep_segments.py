@@ -4,7 +4,7 @@ import os
 
 
 class LabelInfo:
-    def __init__(self, start, end, label_id) -> None:
+    def __init__(self, start: str, end: str, label_id: str) -> None:
         self.label_id = label_id
         self.start = start
         self.end = end
@@ -16,7 +16,7 @@ class SegInfo:
         self.start = -1
         self.end = -1
 
-    def add(self, start, end, label) -> None:
+    def add(self, start: float | str, end: float | str, label: str) -> None:
         start = float(start)
         end = float(end)
         if self.start < 0 or self.start > start:
@@ -26,12 +26,12 @@ class SegInfo:
         self.segs.append((start, end, label))
 
 
-def pack_zero(file_id, number, length=4):
+def pack_zero(file_id: str, number: int | str, length: int = 4) -> str:
     number = str(number)
     return file_id + "_" + "0" * (length - len(number)) + number
 
 
-def get_parser():
+def get_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         description="Prepare segments from HTS-style alignment files",
         formatter_class=argparse.ArgumentDefaultsHelpFormatter,
@@ -40,7 +40,9 @@ def get_parser():
     return parser
 
 
-def make_segment(file_id, labels):
+def make_segment(
+    file_id: str, labels: list[LabelInfo]
+) -> dict[str, list[tuple[float, float, str]]]:
     segments = []
     segment = SegInfo()
     running_end = 0
@@ -69,35 +71,35 @@ if __name__ == "__main__":
     args = get_parser().parse_args()
     segments = []
 
-    wavscp = open(os.path.join(args.scp, "wav.scp"), encoding="utf-8")
-    label = open(os.path.join(args.scp, "label"), encoding="utf-8")
+    with (
+        open(os.path.join(args.scp, "wav.scp"), encoding="utf-8") as wavscp,
+        open(os.path.join(args.scp, "label"), encoding="utf-8") as label,
+        open(
+            os.path.join(args.scp, "segments.tmp"), "w", encoding="utf-8"
+        ) as update_segments,
+    ):
+        for wav_line in wavscp:
+            label_line = label.readline()
+            if not label_line:
+                raise ValueError(f"not match label and wav.scp in {args.scp}")
 
-    update_segments = open(
-        os.path.join(args.scp, "segments.tmp"), "w", encoding="utf-8"
-    )
+            wavline = wav_line.strip().split(" ")
+            recording_id = wavline[0]
+            path = " ".join(wavline[1:])
+            phn_info = label_line.strip().split()[1:]
+            temp_info = [
+                LabelInfo(phn_info[i * 3], phn_info[i * 3 + 1], phn_info[i * 3 + 2])
+                for i in range(len(phn_info) // 3)
+            ]
+            segments.append(make_segment(recording_id, temp_info))
 
-    for wav_line in wavscp:
-        label_line = label.readline()
-        if not label_line:
-            raise ValueError(f"not match label and wav.scp in {args.scp}")
+        for file in segments:
+            for key, val in file.items():
+                segment_begin = f"{val[0][0]:.3f}"
+                segment_end = f"{val[-1][1]:.3f}"
 
-        wavline = wav_line.strip().split(" ")
-        recording_id = wavline[0]
-        path = " ".join(wavline[1:])
-        phn_info = label_line.strip().split()[1:]
-        temp_info = [
-            LabelInfo(phn_info[i * 3], phn_info[i * 3 + 1], phn_info[i * 3 + 2])
-            for i in range(len(phn_info) // 3)
-        ]
-        segments.append(make_segment(recording_id, temp_info))
-
-    for file in segments:
-        for key, val in file.items():
-            segment_begin = f"{val[0][0]:.3f}"
-            segment_end = f"{val[-1][1]:.3f}"
-
-            update_segments.write(
-                "{} {} {} {}\n".format(
-                    key, "_".join(key.split("_")[:-1]), segment_begin, segment_end
+                update_segments.write(
+                    "{} {} {} {}\n".format(
+                        key, "_".join(key.split("_")[:-1]), segment_begin, segment_end
+                    )
                 )
-            )

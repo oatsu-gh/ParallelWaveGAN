@@ -10,6 +10,7 @@ import logging
 import os
 import sys
 from collections import defaultdict
+from typing import Any
 
 import matplotlib
 import numpy as np
@@ -43,16 +44,16 @@ class Trainer:
 
     def __init__(
         self,
-        steps,
-        epochs,
-        data_loader,
-        sampler,
-        model,
-        criterion,
-        optimizer,
-        scheduler,
-        config,
-        device=torch.device("cpu"),  # noqa: B008 (immutable)
+        steps: int,
+        epochs: int,
+        data_loader: dict[str, DataLoader],
+        sampler: dict[str, Any],
+        model: dict[str, Any],
+        criterion: dict[str, Any],
+        optimizer: dict[str, Any],
+        scheduler: dict[str, Any],
+        config: dict[str, Any],
+        device: torch.device = torch.device("cpu"),  # noqa: B008 (immutable)
     ) -> None:
         """Initialize trainer.
 
@@ -99,7 +100,7 @@ class Trainer:
         self.tqdm.close()
         logging.info("Finished training.")
 
-    def save_checkpoint(self, checkpoint_path) -> None:
+    def save_checkpoint(self, checkpoint_path: str) -> None:
         """Save checkpoint.
 
         Args:
@@ -133,7 +134,9 @@ class Trainer:
             os.makedirs(os.path.dirname(checkpoint_path))
         torch.save(state_dict, checkpoint_path)
 
-    def load_checkpoint(self, checkpoint_path, load_only_params=False) -> None:
+    def load_checkpoint(
+        self, checkpoint_path: str, load_only_params: bool = False
+    ) -> None:
         """Load checkpoint.
 
         Args:
@@ -182,7 +185,7 @@ class Trainer:
                 state_dict["scheduler"]["discriminator"]
             )
 
-    def _train_step(self, batch) -> None:
+    def _train_step(self, batch: tuple) -> None:
         """Train model one step."""
         # parse batch
         x, y = batch
@@ -338,7 +341,7 @@ class Trainer:
             self.sampler["train"].set_epoch(self.epochs)
 
     @torch.no_grad()
-    def _eval_step(self, batch) -> None:
+    def _eval_step(self, batch: tuple) -> None:
         """Evaluate model one step."""
         # parse batch
         x, y = batch
@@ -462,7 +465,7 @@ class Trainer:
                 self.optimizer[key].train()
 
     @torch.no_grad()
-    def _genearete_and_save_intermediate_result(self, batch) -> None:
+    def _genearete_and_save_intermediate_result(self, batch: tuple) -> None:
         """Generate and save intermediate result."""
         # delayed import to avoid error related backend error
         import matplotlib.pyplot as plt
@@ -515,7 +518,7 @@ class Trainer:
             if idx >= self.config["num_save_intermediate_results"]:
                 break
 
-    def _write_to_tensorboard(self, loss) -> None:
+    def _write_to_tensorboard(self, loss: dict[str, float]) -> None:
         """Write to tensorboard."""
         for key, value in loss.items():
             self.writer.add_scalar(key, value, self.steps)
@@ -553,10 +556,10 @@ class Collater:
 
     def __init__(
         self,
-        batch_max_steps=20480,
-        hop_size=256,
-        aux_context_window=2,
-        use_noise_input=False,
+        batch_max_steps: int = 20480,
+        hop_size: int = 256,
+        aux_context_window: int = 2,
+        use_noise_input: bool = False,
     ) -> None:
         """Initialize customized collater for PyTorch DataLoader.
 
@@ -581,7 +584,9 @@ class Collater:
         self.end_offset = -(self.batch_max_frames + aux_context_window)
         self.mel_threshold = self.batch_max_frames + 2 * aux_context_window
 
-    def __call__(self, batch):
+    def __call__(
+        self, batch: list[tuple[np.ndarray, np.ndarray]]
+    ) -> tuple[tuple[torch.Tensor, ...], torch.Tensor]:
         """Convert into batch tensors.
 
         Args:
@@ -628,7 +633,9 @@ class Collater:
             return (z_batch, c_batch), y_batch
         return (c_batch,), y_batch
 
-    def _adjust_length(self, x, c):
+    def _adjust_length(
+        self, x: np.ndarray, c: np.ndarray
+    ) -> tuple[np.ndarray, np.ndarray]:
         """Adjust the audio and feature lengths.
 
         Note:
@@ -1057,7 +1064,7 @@ def main() -> None:
     if args.distributed:
         # wrap model for distributed training
         try:
-            from apex.parallel import DistributedDataParallel
+            from apex.parallel import DistributedDataParallel  # ty: ignore[import-not-found]  # apex is an optional dependency (not installed)
         except ImportError as e:
             raise ImportError(
                 "apex is not installed. please check https://github.com/NVIDIA/apex."

@@ -3,6 +3,8 @@
 
 """Adversarial loss modules."""
 
+from typing import Any, cast
+
 import torch
 import torch.nn.functional as F
 
@@ -12,8 +14,8 @@ class GeneratorAdversarialLoss(torch.nn.Module):
 
     def __init__(
         self,
-        average_by_discriminators=True,
-        loss_type="mse",
+        average_by_discriminators: bool = True,
+        loss_type: str = "mse",
     ) -> None:
         """Initialize GeneratorAversarialLoss module."""
         super().__init__()
@@ -24,7 +26,7 @@ class GeneratorAdversarialLoss(torch.nn.Module):
         else:
             self.criterion = self._hinge_loss
 
-    def forward(self, outputs):
+    def forward(self, outputs: torch.Tensor | list | tuple) -> torch.Tensor:
         """Calcualate generator adversarial loss.
 
         Args:
@@ -36,7 +38,7 @@ class GeneratorAdversarialLoss(torch.nn.Module):
 
         """
         if isinstance(outputs, (tuple, list)):
-            adv_loss = 0.0
+            adv_loss: Any = 0.0
             for i, outputs_ in enumerate(outputs):  # noqa: B007 (used after the loop)
                 if isinstance(outputs_, (tuple, list)):
                     # NOTE(kan-bayashi): case including feature maps
@@ -49,10 +51,10 @@ class GeneratorAdversarialLoss(torch.nn.Module):
 
         return adv_loss
 
-    def _mse_loss(self, x):
+    def _mse_loss(self, x: torch.Tensor) -> torch.Tensor:
         return F.mse_loss(x, x.new_ones(x.size()))
 
-    def _hinge_loss(self, x):
+    def _hinge_loss(self, x: torch.Tensor) -> torch.Tensor:
         return -x.mean()
 
 
@@ -61,8 +63,8 @@ class DiscriminatorAdversarialLoss(torch.nn.Module):
 
     def __init__(
         self,
-        average_by_discriminators=True,
-        loss_type="mse",
+        average_by_discriminators: bool = True,
+        loss_type: str = "mse",
     ) -> None:
         """Initialize DiscriminatorAversarialLoss module."""
         super().__init__()
@@ -75,7 +77,11 @@ class DiscriminatorAdversarialLoss(torch.nn.Module):
             self.fake_criterion = self._hinge_fake_loss
             self.real_criterion = self._hinge_real_loss
 
-    def forward(self, outputs_hat, outputs):
+    def forward(
+        self,
+        outputs_hat: torch.Tensor | list | tuple,
+        outputs: torch.Tensor | list | tuple,
+    ) -> tuple[torch.Tensor, torch.Tensor]:
         """Calcualate discriminator adversarial loss.
 
         Args:
@@ -90,8 +96,8 @@ class DiscriminatorAdversarialLoss(torch.nn.Module):
 
         """
         if isinstance(outputs, (tuple, list)):
-            real_loss = 0.0
-            fake_loss = 0.0
+            real_loss: Any = 0.0
+            fake_loss: Any = 0.0
             for i, (outputs_hat_, outputs_) in enumerate(  # noqa: B007 (used after the loop)
                 zip(outputs_hat, outputs, strict=False)
             ):
@@ -105,19 +111,19 @@ class DiscriminatorAdversarialLoss(torch.nn.Module):
                 fake_loss /= i + 1
                 real_loss /= i + 1
         else:
-            real_loss = self.real_criterion(outputs)
-            fake_loss = self.fake_criterion(outputs_hat)
+            real_loss = self.real_criterion(cast("torch.Tensor", outputs))
+            fake_loss = self.fake_criterion(cast("torch.Tensor", outputs_hat))
 
         return real_loss, fake_loss
 
-    def _mse_real_loss(self, x):
+    def _mse_real_loss(self, x: torch.Tensor) -> torch.Tensor:
         return F.mse_loss(x, x.new_ones(x.size()))
 
-    def _mse_fake_loss(self, x):
+    def _mse_fake_loss(self, x: torch.Tensor) -> torch.Tensor:
         return F.mse_loss(x, x.new_zeros(x.size()))
 
-    def _hinge_real_loss(self, x):
+    def _hinge_real_loss(self, x: torch.Tensor) -> torch.Tensor:
         return -torch.mean(torch.min(x - 1, x.new_zeros(x.size())))
 
-    def _hinge_fake_loss(self, x):
+    def _hinge_fake_loss(self, x: torch.Tensor) -> torch.Tensor:
         return -torch.mean(torch.min(-x - 1, x.new_zeros(x.size())))

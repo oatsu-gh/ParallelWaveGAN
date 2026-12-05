@@ -4,6 +4,8 @@ This code is modified from https://github.com/r9y9/wavenet_vocoder.
 
 """
 
+from typing import Any
+
 import numpy as np
 import torch
 import torch.nn.functional as F
@@ -14,7 +16,7 @@ from parallel_wavegan.layers import Conv1d
 class Stretch2d(torch.nn.Module):
     """Stretch2d module."""
 
-    def __init__(self, x_scale, y_scale, mode="nearest") -> None:
+    def __init__(self, x_scale: int, y_scale: int, mode: str = "nearest") -> None:
         """Initialize Stretch2d module.
 
         Args:
@@ -28,7 +30,7 @@ class Stretch2d(torch.nn.Module):
         self.y_scale = y_scale
         self.mode = mode
 
-    def forward(self, x):
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
         """Calculate forward propagation.
 
         Args:
@@ -46,7 +48,7 @@ class Stretch2d(torch.nn.Module):
 class Conv2d(torch.nn.Conv2d):
     """Conv2d module with customized initialization."""
 
-    def __init__(self, *args, **kwargs) -> None:
+    def __init__(self, *args: Any, **kwargs: Any) -> None:  # noqa: ANN401  # torch の Conv へそのまま転送
         """Initialize Conv2d module."""
         super().__init__(*args, **kwargs)
 
@@ -62,12 +64,12 @@ class UpsampleNetwork(torch.nn.Module):
 
     def __init__(
         self,
-        upsample_scales,
-        nonlinear_activation=None,
-        nonlinear_activation_params=None,
-        interpolate_mode="nearest",
-        freq_axis_kernel_size=1,
-        use_causal_conv=False,
+        upsample_scales: list[int],
+        nonlinear_activation: str | None = None,
+        nonlinear_activation_params: dict[str, Any] | None = None,
+        interpolate_mode: str = "nearest",
+        freq_axis_kernel_size: int = 1,
+        use_causal_conv: bool = False,
     ) -> None:
         """Initialize upsampling network module.
 
@@ -109,7 +111,7 @@ class UpsampleNetwork(torch.nn.Module):
                 )
                 self.up_layers += [nonlinear]
 
-    def forward(self, c):
+    def forward(self, c: torch.Tensor) -> torch.Tensor:
         """Calculate forward propagation.
 
         Args:
@@ -133,14 +135,14 @@ class ConvInUpsampleNetwork(torch.nn.Module):
 
     def __init__(
         self,
-        upsample_scales,
-        nonlinear_activation=None,
-        nonlinear_activation_params=None,
-        interpolate_mode="nearest",
-        freq_axis_kernel_size=1,
-        aux_channels=80,
-        aux_context_window=0,
-        use_causal_conv=False,
+        upsample_scales: list[int],
+        nonlinear_activation: str | None = None,
+        nonlinear_activation_params: dict[str, Any] | None = None,
+        interpolate_mode: str = "nearest",
+        freq_axis_kernel_size: int = 1,
+        aux_channels: int = 80,
+        aux_context_window: int = 0,
+        use_causal_conv: bool = False,
     ) -> None:
         """Initialize convolution + upsampling network module.
 
@@ -177,7 +179,7 @@ class ConvInUpsampleNetwork(torch.nn.Module):
             use_causal_conv=use_causal_conv,
         )
 
-    def forward(self, c):
+    def forward(self, c: torch.Tensor) -> torch.Tensor:
         """Calculate forward propagation.
 
         Args:

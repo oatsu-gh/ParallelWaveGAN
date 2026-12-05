@@ -4,6 +4,7 @@
 #  MIT License (https://opensource.org/licenses/MIT)
 
 import logging
+from typing import Any
 
 import numpy as np
 import pytest
@@ -27,8 +28,8 @@ logging.basicConfig(
 )
 
 
-def make_generator_args(**kwargs):
-    defaults = dict(
+def make_generator_args(**kwargs: object) -> dict[str, Any]:
+    defaults: dict[str, Any] = dict(
         in_channels=1,
         out_channels=1,
         kernel_size=3,
@@ -50,8 +51,8 @@ def make_generator_args(**kwargs):
     return defaults
 
 
-def make_discriminator_args(**kwargs):
-    defaults = dict(
+def make_discriminator_args(**kwargs: object) -> dict[str, Any]:
+    defaults: dict[str, Any] = dict(
         in_channels=1,
         out_channels=1,
         kernel_size=3,
@@ -66,8 +67,8 @@ def make_discriminator_args(**kwargs):
     return defaults
 
 
-def make_residual_discriminator_args(**kwargs):
-    defaults = dict(
+def make_residual_discriminator_args(**kwargs: object) -> dict[str, Any]:
+    defaults: dict[str, Any] = dict(
         in_channels=1,
         out_channels=1,
         kernel_size=3,
@@ -85,8 +86,8 @@ def make_residual_discriminator_args(**kwargs):
     return defaults
 
 
-def make_mutli_reso_stft_loss_args(**kwargs):
-    defaults = dict(
+def make_mutli_reso_stft_loss_args(**kwargs: object) -> dict[str, Any]:
+    defaults: dict[str, Any] = dict(
         fft_sizes=[64, 128, 256],
         hop_sizes=[32, 64, 128],
         win_lengths=[48, 96, 192],
@@ -153,7 +154,9 @@ def make_mutli_reso_stft_loss_args(**kwargs):
         ),
     ],
 )
-def test_parallel_wavegan_trainable(dict_g, dict_d, dict_loss) -> None:
+def test_parallel_wavegan_trainable(
+    dict_g: dict[str, Any], dict_d: dict[str, Any], dict_loss: dict[str, Any]
+) -> None:
     # setup
     batch_size = 4
     batch_length = 4096
@@ -255,7 +258,7 @@ def test_parallel_wavegan_trainable(dict_g, dict_d, dict_loss) -> None:
     ],
 )
 def test_parallel_wavegan_with_residual_discriminator_trainable(
-    dict_g, dict_d, dict_loss
+    dict_g: dict[str, Any], dict_d: dict[str, Any], dict_loss: dict[str, Any]
 ) -> None:
     # setup
     batch_size = 4
@@ -310,7 +313,7 @@ def test_parallel_wavegan_with_residual_discriminator_trainable(
         ("UpsampleNetwork", 0),
     ],
 )
-def test_causal_parallel_wavegan(upsample_net, aux_context_window) -> None:
+def test_causal_parallel_wavegan(upsample_net: str, aux_context_window: int) -> None:
     batch_size = 1
     batch_length = 4096
     args_g = make_generator_args(

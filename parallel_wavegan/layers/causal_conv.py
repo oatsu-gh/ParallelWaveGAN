@@ -3,6 +3,8 @@
 
 """Causal convolusion layer modules."""
 
+from typing import Any
+
 import torch
 
 
@@ -11,13 +13,13 @@ class CausalConv1d(torch.nn.Module):
 
     def __init__(
         self,
-        in_channels,
-        out_channels,
-        kernel_size,
-        dilation=1,
-        bias=True,
-        pad="ConstantPad1d",
-        pad_params=None,
+        in_channels: int,
+        out_channels: int,
+        kernel_size: int,
+        dilation: int = 1,
+        bias: bool = True,
+        pad: str = "ConstantPad1d",
+        pad_params: dict[str, Any] | None = None,
     ) -> None:
         """Initialize CausalConv1d module."""
         if pad_params is None:
@@ -28,7 +30,7 @@ class CausalConv1d(torch.nn.Module):
             in_channels, out_channels, kernel_size, dilation=dilation, bias=bias
         )
 
-    def forward(self, x):
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
         """Calculate forward propagation.
 
         Args:
@@ -46,13 +48,13 @@ class CausalConvTranspose1d(torch.nn.Module):
 
     def __init__(
         self,
-        in_channels,
-        out_channels,
-        kernel_size,
-        stride,
-        bias=True,
-        pad="ReplicationPad1d",
-        pad_params=None,
+        in_channels: int,
+        out_channels: int,
+        kernel_size: int,
+        stride: int,
+        bias: bool = True,
+        pad: str = "ReplicationPad1d",
+        pad_params: dict[str, Any] | None = None,
     ) -> None:
         """Initialize CausalConvTranspose1d module."""
         if pad_params is None:
@@ -66,7 +68,7 @@ class CausalConvTranspose1d(torch.nn.Module):
         )
         self.stride = stride
 
-    def forward(self, x):
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
         """Calculate forward propagation.
 
         Args:

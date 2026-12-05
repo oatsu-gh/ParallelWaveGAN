@@ -3,13 +3,15 @@
 
 """Tensorflow Layer modules complatible with pytorch."""
 
-import tensorflow as tf
+from typing import Any
+
+import tensorflow as tf  # ty: ignore[import-not-found]  # tensorflow は Python 3.15 wheel が無く未インストール
 
 
 class TFReflectionPad1d(tf.keras.layers.Layer):
     """Tensorflow ReflectionPad1d module."""
 
-    def __init__(self, padding_size) -> None:
+    def __init__(self, padding_size: int) -> None:
         """Initialize TFReflectionPad1d module.
 
         Args:
@@ -20,7 +22,7 @@ class TFReflectionPad1d(tf.keras.layers.Layer):
         self.padding_size = padding_size
 
     @tf.function
-    def call(self, x):
+    def call(self, x: tf.Tensor) -> tf.Tensor:
         """Calculate forward propagation.
 
         Args:
@@ -40,7 +42,9 @@ class TFReflectionPad1d(tf.keras.layers.Layer):
 class TFConvTranspose1d(tf.keras.layers.Layer):
     """Tensorflow ConvTranspose1d module."""
 
-    def __init__(self, channels, kernel_size, stride, padding) -> None:
+    def __init__(
+        self, channels: int, kernel_size: int, stride: int, padding: str
+    ) -> None:
         """Initialize TFConvTranspose1d( module.
 
         Args:
@@ -59,7 +63,7 @@ class TFConvTranspose1d(tf.keras.layers.Layer):
         )
 
     @tf.function
-    def call(self, x):
+    def call(self, x: tf.Tensor) -> tf.Tensor:
         """Calculate forward propagation.
 
         Args:
@@ -78,13 +82,13 @@ class TFResidualStack(tf.keras.layers.Layer):
 
     def __init__(
         self,
-        kernel_size,
-        channels,
-        dilation,
-        bias,
-        nonlinear_activation,
-        nonlinear_activation_params,
-        padding,
+        kernel_size: int,
+        channels: int,
+        dilation: int,
+        bias: bool,
+        nonlinear_activation: str,
+        nonlinear_activation_params: dict[str, Any],
+        padding: str,
     ) -> None:
         """Initialize TFResidualStack module.
 
@@ -121,7 +125,7 @@ class TFResidualStack(tf.keras.layers.Layer):
         )
 
     @tf.function
-    def call(self, x):
+    def call(self, x: tf.Tensor) -> tf.Tensor:
         """Calculate forward propagation.
 
         Args:

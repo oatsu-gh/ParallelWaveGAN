@@ -5,7 +5,9 @@
 
 import logging
 import os
+from collections.abc import Callable
 from multiprocessing import Manager
+from typing import Any
 
 import numpy as np
 from torch.utils.data import Dataset
@@ -18,15 +20,15 @@ class AudioMelDataset(Dataset):
 
     def __init__(
         self,
-        root_dir,
-        audio_query="*.h5",
-        mel_query="*.h5",
-        audio_load_fn=lambda x: read_hdf5(x, "wave"),
-        mel_load_fn=lambda x: read_hdf5(x, "feats"),
-        audio_length_threshold=None,
-        mel_length_threshold=None,
-        return_utt_id=False,
-        allow_cache=False,
+        root_dir: str,
+        audio_query: str = "*.h5",
+        mel_query: str = "*.h5",
+        audio_load_fn: Callable[[str], Any] = lambda x: read_hdf5(x, "wave"),
+        mel_load_fn: Callable[[str], Any] = lambda x: read_hdf5(x, "feats"),
+        audio_length_threshold: int | None = None,
+        mel_length_threshold: int | None = None,
+        return_utt_id: bool = False,
+        allow_cache: bool = False,
     ) -> None:
         """Initialize dataset.
 
@@ -103,11 +105,11 @@ class AudioMelDataset(Dataset):
             self.caches = self.manager.list()
             self.caches += [() for _ in range(len(audio_files))]
 
-    def __getitem__(self, idx):
-        """Get specified idx items.
+    def __getitem__(self, index: int) -> tuple | np.ndarray:
+        """Get specified index items.
 
         Args:
-            idx (int): Index of the item.
+            index (int): Index of the item.
 
         Returns:
             str: Utterance id (only in return_utt_id = True).
@@ -115,16 +117,16 @@ class AudioMelDataset(Dataset):
             ndarray: Feature (T', C).
 
         """
-        if self.allow_cache and len(self.caches[idx]) != 0:
-            return self.caches[idx]
+        if self.allow_cache and len(self.caches[index]) != 0:
+            return self.caches[index]
 
-        utt_id = self.utt_ids[idx]
-        audio = self.audio_load_fn(self.audio_files[idx])
-        mel = self.mel_load_fn(self.mel_files[idx])
+        utt_id = self.utt_ids[index]
+        audio = self.audio_load_fn(self.audio_files[index])
+        mel = self.mel_load_fn(self.mel_files[index])
         items = (utt_id, audio, mel) if self.return_utt_id else (audio, mel)
 
         if self.allow_cache:
-            self.caches[idx] = items
+            self.caches[index] = items
 
         return items
 
@@ -143,12 +145,12 @@ class AudioDataset(Dataset):
 
     def __init__(
         self,
-        root_dir,
-        audio_query="*-wave.npy",
-        audio_length_threshold=None,
-        audio_load_fn=np.load,
-        return_utt_id=False,
-        allow_cache=False,
+        root_dir: str,
+        audio_query: str = "*-wave.npy",
+        audio_length_threshold: int | None = None,
+        audio_load_fn: Callable[[str], Any] = np.load,
+        return_utt_id: bool = False,
+        allow_cache: bool = False,
     ) -> None:
         """Initialize dataset.
 
@@ -173,7 +175,7 @@ class AudioDataset(Dataset):
                 if audio_lengths[idx] > audio_length_threshold
             ]
             if len(audio_files) != len(idxs):
-                logging.waning(
+                logging.warning(
                     "some files are filtered by audio length threshold "
                     f"({len(audio_files)} -> {len(idxs)})."
                 )
@@ -200,27 +202,27 @@ class AudioDataset(Dataset):
             self.caches = self.manager.list()
             self.caches += [() for _ in range(len(audio_files))]
 
-    def __getitem__(self, idx):
-        """Get specified idx items.
+    def __getitem__(self, index: int) -> tuple | np.ndarray:
+        """Get specified index items.
 
         Args:
-            idx (int): Index of the item.
+            index (int): Index of the item.
 
         Returns:
             str: Utterance id (only in return_utt_id = True).
             ndarray: Audio (T,).
 
         """
-        if self.allow_cache and len(self.caches[idx]) != 0:
-            return self.caches[idx]
+        if self.allow_cache and len(self.caches[index]) != 0:
+            return self.caches[index]
 
-        utt_id = self.utt_ids[idx]
-        audio = self.audio_load_fn(self.audio_files[idx])
+        utt_id = self.utt_ids[index]
+        audio = self.audio_load_fn(self.audio_files[index])
 
         items = (utt_id, audio) if self.return_utt_id else audio
 
         if self.allow_cache:
-            self.caches[idx] = items
+            self.caches[index] = items
 
         return items
 
@@ -239,12 +241,12 @@ class MelDataset(Dataset):
 
     def __init__(
         self,
-        root_dir,
-        mel_query="*-feats.npy",
-        mel_length_threshold=None,
-        mel_load_fn=np.load,
-        return_utt_id=False,
-        allow_cache=False,
+        root_dir: str,
+        mel_query: str = "*-feats.npy",
+        mel_length_threshold: int | None = None,
+        mel_load_fn: Callable[[str], Any] = np.load,
+        return_utt_id: bool = False,
+        allow_cache: bool = False,
     ) -> None:
         """Initialize dataset.
 
@@ -295,27 +297,27 @@ class MelDataset(Dataset):
             self.caches = self.manager.list()
             self.caches += [() for _ in range(len(mel_files))]
 
-    def __getitem__(self, idx):
-        """Get specified idx items.
+    def __getitem__(self, index: int) -> tuple | np.ndarray:
+        """Get specified index items.
 
         Args:
-            idx (int): Index of the item.
+            index (int): Index of the item.
 
         Returns:
             str: Utterance id (only in return_utt_id = True).
             ndarray: Feature (T', C).
 
         """
-        if self.allow_cache and len(self.caches[idx]) != 0:
-            return self.caches[idx]
+        if self.allow_cache and len(self.caches[index]) != 0:
+            return self.caches[index]
 
-        utt_id = self.utt_ids[idx]
-        mel = self.mel_load_fn(self.mel_files[idx])
+        utt_id = self.utt_ids[index]
+        mel = self.mel_load_fn(self.mel_files[index])
 
         items = (utt_id, mel) if self.return_utt_id else mel
 
         if self.allow_cache:
-            self.caches[idx] = items
+            self.caches[index] = items
 
         return items
 

@@ -5,6 +5,7 @@ to match the style with the ParallelWaveGAN respository.
 """
 
 import sys
+from typing import Any
 
 import numpy as np
 import torch
@@ -19,7 +20,7 @@ class BLSTMLayer(torch_nn.Module):
     Assume hidden layer = 1
     """
 
-    def __init__(self, input_dim, output_dim) -> None:
+    def __init__(self, input_dim: int, output_dim: int) -> None:
         super().__init__()
         if output_dim % 2 != 0:
             print(f"Output_dim of BLSTMLayer is {output_dim:d}")
@@ -30,7 +31,7 @@ class BLSTMLayer(torch_nn.Module):
             input_dim, output_dim // 2, bidirectional=True, batch_first=True
         )
 
-    def forward(self, x):
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
         """output = fowrard(x)
         input
         -----
@@ -54,16 +55,16 @@ class Conv1dKeepLength(torch_nn.Conv1d):
 
     def __init__(
         self,
-        input_dim,
-        output_dim,
-        dilation_s,
-        kernel_s,
-        causal=False,
-        stride=1,
-        groups=1,
-        bias=True,
-        tanh=True,
-        pad_mode="constant",
+        input_dim: int,
+        output_dim: int,
+        dilation_s: int,
+        kernel_s: int,
+        causal: bool = False,
+        stride: int = 1,
+        groups: int = 1,
+        bias: bool = True,
+        tanh: bool = True,
+        pad_mode: str = "constant",
     ) -> None:
         super().__init__(
             input_dim,
@@ -94,14 +95,14 @@ class Conv1dKeepLength(torch_nn.Conv1d):
         else:
             self.l_ac = torch_nn.Identity()
 
-    def forward(self, data):
+    def forward(self, input: torch.Tensor) -> torch.Tensor:
         # permute to (batchsize=1, dim, length)
         # add one dimension (batchsize=1, dim, ADDED_DIM, length)
         # pad to ADDED_DIM
         # squeeze and return to (batchsize=1, dim, length)
         # https://github.com/pytorch/pytorch/issues/1333
         x = torch_nn_func.pad(
-            data.permute(0, 2, 1).unsqueeze(2),
+            input.permute(0, 2, 1).unsqueeze(2),
             (self.pad_le, self.pad_ri, 0, 0),
             mode=self.pad_mode,
         ).squeeze(2)
@@ -118,7 +119,11 @@ class MovingAverage(Conv1dKeepLength):
     """
 
     def __init__(
-        self, feature_dim, window_len, causal=False, pad_mode="replicate"
+        self,
+        feature_dim: int,
+        window_len: int,
+        causal: bool = False,
+        pad_mode: str = "replicate",
     ) -> None:
         super().__init__(
             feature_dim,
@@ -137,8 +142,8 @@ class MovingAverage(Conv1dKeepLength):
         for p in self.parameters():
             p.requires_grad = False
 
-    def forward(self, data):
-        return super().forward(data)
+    def forward(self, input: torch.Tensor) -> torch.Tensor:
+        return super().forward(input)
 
 
 class TimeInvFIRFilter(Conv1dKeepLength):
@@ -147,7 +152,13 @@ class TimeInvFIRFilter(Conv1dKeepLength):
     independently: groups=channel_num in conv1d
     """
 
-    def __init__(self, feature_dim, filter_coef, causal=True, flag_train=False) -> None:
+    def __init__(
+        self,
+        feature_dim: int,
+        filter_coef: torch.Tensor,
+        causal: bool = True,
+        flag_train: bool = False,
+    ) -> None:
         """__init__(self, feature_dim, filter_coef,
                  causal=True, flag_train=False)
         feature_dim: dimension of input data
@@ -181,8 +192,8 @@ class TimeInvFIRFilter(Conv1dKeepLength):
             print("Please implement the code in __init__ if necessary")
             sys.exit(1)
 
-    def forward(self, data):
-        return super().forward(data)
+    def forward(self, input: torch.Tensor) -> torch.Tensor:
+        return super().forward(input)
 
 
 class TimeVarFIRFilter(torch_nn.Module):
@@ -203,7 +214,7 @@ class TimeVarFIRFilter(torch_nn.Module):
     def __init__(self) -> None:
         super().__init__()
 
-    def forward(self, signal, f_coef):
+    def forward(self, signal: torch.Tensor, f_coef: torch.Tensor) -> torch.Tensor:
         r"""
         Filter coefs: (batchsize=1, signal_length, filter_order = K)
         Signal:       (batchsize=1, signal_length, 1)
@@ -264,7 +275,7 @@ class SincFilter(torch_nn.Module):
     plt.plot([cut_f * np.pi, cut_f * np.pi], [-100, 0])
     """
 
-    def __init__(self, filter_order) -> None:
+    def __init__(self, filter_order: int) -> None:
         super().__init__()
         # Make the filter oder an odd number
         #  [-(M-1)/2, ... 0, (M-1)/2]
@@ -272,7 +283,7 @@ class SincFilter(torch_nn.Module):
         self.half_k = (filter_order - 1) // 2
         self.order = self.half_k * 2 + 1
 
-    def hamming_w(self, n_index):
+    def hamming_w(self, n_index: torch.Tensor) -> torch.Tensor:
         """prepare hamming window for each time step
         n_index (batchsize=1, signal_length, filter_order)
             For each time step, n_index will be [-(M-1)/2, ... 0, (M-1)/2]
@@ -287,7 +298,7 @@ class SincFilter(torch_nn.Module):
         # Hamming window
         return 0.54 + 0.46 * torch.cos(2 * np.pi * n_index / self.order)
 
-    def sinc(self, x):
+    def sinc(self, x: torch.Tensor) -> torch.Tensor:
         """Normalized sinc-filter sin( pi * x) / pi * x
         https://en.wikipedia.org/wiki/Sinc_function
 
@@ -305,7 +316,7 @@ class SincFilter(torch_nn.Module):
         y[:, :, self.half_k] = 1
         return y
 
-    def forward(self, cut_f):
+    def forward(self, cut_f: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
         """lp_coef, hp_coef = forward(self, cut_f)
         cut-off frequency cut_f (batchsize=1, length, dim = 1)
 
@@ -341,9 +352,9 @@ class SincFilter(torch_nn.Module):
 
         # normalize the coef to make gain at 0/pi is 0 dB
         # sum_n lp_coef[n]
-        lp_coef_norm = torch.sum(lp_coef, axis=2).unsqueeze(-1)
+        lp_coef_norm = torch.sum(lp_coef, dim=2).unsqueeze(-1)
         # sum_n hp_coef[n] * -1^n
-        hp_coef_norm = torch.sum(hp_coef * tmp_one, axis=2).unsqueeze(-1)
+        hp_coef_norm = torch.sum(hp_coef * tmp_one, dim=2).unsqueeze(-1)
 
         lp_coef = lp_coef / lp_coef_norm
         hp_coef = hp_coef / hp_coef_norm
@@ -358,7 +369,9 @@ class UpSampleLayer(torch_nn.Module):
     Ouput tensor: (batchsize=1, length * up-sampling_factor, dim)
     """
 
-    def __init__(self, feature_dim, up_sampling_factor, smoothing=False) -> None:
+    def __init__(
+        self, feature_dim: int, up_sampling_factor: int, smoothing: bool = False
+    ) -> None:
         super().__init__()
         # wrap a up_sampling layer
         self.scale_factor = up_sampling_factor
@@ -371,7 +384,7 @@ class UpSampleLayer(torch_nn.Module):
             self.l_ave2 = torch_nn.Identity()
         return
 
-    def forward(self, x):
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
         # permute to (batchsize=1, dim, length)
         up_sampled_data = self.l_upsamp(x.permute(0, 2, 1))
 
@@ -384,7 +397,13 @@ class UpSampleLayer(torch_nn.Module):
 class NeuralFilterBlock(torch_nn.Module):
     """Wrapper over a single filter block"""
 
-    def __init__(self, signal_size, hidden_size, kernel_size=3, conv_num=10) -> None:
+    def __init__(
+        self,
+        signal_size: int,
+        hidden_size: int,
+        kernel_size: int = 3,
+        conv_num: int = 10,
+    ) -> None:
         super().__init__()
         self.signal_size = signal_size
         self.hidden_size = hidden_size
@@ -417,7 +436,7 @@ class NeuralFilterBlock(torch_nn.Module):
         )
         return
 
-    def forward(self, signal, context):
+    def forward(self, signal: torch.Tensor, context: torch.Tensor) -> torch.Tensor:
         """
         Assume: signal (batchsize=1, length, signal_size)
                 context (batchsize=1, length, hidden_size)
@@ -463,12 +482,12 @@ class SineGen(torch_nn.Module):
 
     def __init__(
         self,
-        samp_rate,
-        harmonic_num=0,
-        sine_amp=0.1,
-        noise_std=0.003,
-        voiced_threshold=0,
-        flag_for_pulse=False,
+        samp_rate: int,
+        harmonic_num: int = 0,
+        sine_amp: float = 0.1,
+        noise_std: float = 0.003,
+        voiced_threshold: float = 0,
+        flag_for_pulse: bool = False,
     ) -> None:
         super().__init__()
         self.sine_amp = sine_amp
@@ -479,13 +498,13 @@ class SineGen(torch_nn.Module):
         self.voiced_threshold = voiced_threshold
         self.flag_for_pulse = flag_for_pulse
 
-    def _f02uv(self, f0):
+    def _f02uv(self, f0: torch.Tensor) -> torch.Tensor:
         # generate uv signal
         uv = torch.ones_like(f0)
         uv = uv * (f0 > self.voiced_threshold)
         return uv
 
-    def _f02sine(self, f0_values):
+    def _f02sine(self, f0_values: torch.Tensor) -> torch.Tensor:
         """f0_values: (batchsize, length, dim)
         where dim indicates fundamental tone and overtones
         """
@@ -546,7 +565,9 @@ class SineGen(torch_nn.Module):
             sines = torch.cos(i_phase * 2 * np.pi)
         return sines
 
-    def forward(self, f0):
+    def forward(
+        self, f0: torch.Tensor
+    ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
         """sine_tensor, uv = forward(f0)
         input F0: tensor(batchsize=1, length, dim=1)
                   f0 for unvoiced steps should be 0
@@ -557,7 +578,7 @@ class SineGen(torch_nn.Module):
             f0_buf = torch.zeros(f0.shape[0], f0.shape[1], self.dim, device=f0.device)
             # fundamental component
             f0_buf[:, :, 0] = f0[:, :, 0]
-            for idx in np.arange(self.harmonic_num):
+            for idx in range(self.harmonic_num):
                 # idx + 2: the (idx+1)-th overtone, (idx+2)-th harmonic
                 f0_buf[:, :, idx + 1] = f0_buf[:, :, 0] * (idx + 2)
 
@@ -608,16 +629,16 @@ class CondModuleHnSincNSF(torch_nn.Module):
 
     def __init__(
         self,
-        input_dim,
-        output_dim,
-        up_sample,
-        blstm_s=64,
-        cnn_kernel_s=3,
-        voiced_threshold=0,
-        out_lf0_idx=60,
-        upsample_net=None,
-        upsample_params=None,
-        concat_norm_f0=True,
+        input_dim: int,
+        output_dim: int,
+        up_sample: int,
+        blstm_s: int = 64,
+        cnn_kernel_s: int = 3,
+        voiced_threshold: float = 0,
+        out_lf0_idx: int = 60,
+        upsample_net: str | None = None,
+        upsample_params: dict[str, Any] | None = None,
+        concat_norm_f0: bool = True,
     ) -> None:
         if upsample_params is None:
             upsample_params = {}
@@ -663,7 +684,7 @@ class CondModuleHnSincNSF(torch_nn.Module):
         # for sinc filters. Use a larger window to smooth
         self.l_cut_f_smooth = MovingAverage(1, self.cut_f_smooth)
 
-    def get_cut_f(self, hidden_feat, f0):
+    def get_cut_f(self, hidden_feat: torch.Tensor, f0: torch.Tensor) -> torch.Tensor:
         """cut_f = get_cut_f(self, feature, f0)
         feature: (batchsize, length, dim=1)
         f0: (batchsize, length, dim=1)
@@ -676,7 +697,9 @@ class CondModuleHnSincNSF(torch_nn.Module):
         # unvoiced: (0.1, 0.5) = (0.1, 0.5)
         return hidden_feat * 0.2 + uv * 0.4 + 0.3
 
-    def forward(self, feature, f0):
+    def forward(
+        self, feature: torch.Tensor, f0: torch.Tensor
+    ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
         """spec, f0 = forward(self, feature, f0)
         feature: (batchsize, length, dim)
         f0: (batchsize, length, dim=1), which should be F0 at frame-level
@@ -746,11 +769,11 @@ class SourceModuleHnNSF(torch_nn.Module):
 
     def __init__(
         self,
-        sampling_rate,
-        harmonic_num=0,
-        sine_amp=0.1,
-        add_noise_std=0.003,
-        voiced_threshod=0,
+        sampling_rate: int,
+        harmonic_num: int = 0,
+        sine_amp: float = 0.1,
+        add_noise_std: float = 0.003,
+        voiced_threshod: float = 0,
     ) -> None:
         super().__init__()
 
@@ -766,7 +789,9 @@ class SourceModuleHnNSF(torch_nn.Module):
         self.l_linear = torch_nn.Linear(harmonic_num + 1, 1)
         self.l_tanh = torch_nn.Tanh()
 
-    def forward(self, x):
+    def forward(
+        self, x: torch.Tensor
+    ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
         """
         Sine_source, noise_source = SourceModuleHnNSF(F0_sampled)
         F0_sampled (batchsize, length, 1)
@@ -806,12 +831,12 @@ class FilterModuleHnSincNSF(torch_nn.Module):
 
     def __init__(
         self,
-        signal_size,
-        hidden_size,
-        sinc_order=31,
-        block_num=5,
-        kernel_size=3,
-        conv_num_in_block=10,
+        signal_size: int,
+        hidden_size: int,
+        sinc_order: int = 31,
+        block_num: int = 5,
+        kernel_size: int = 3,
+        conv_num_in_block: int = 10,
     ) -> None:
         super().__init__()
         self.signal_size = signal_size
@@ -842,7 +867,13 @@ class FilterModuleHnSincNSF(torch_nn.Module):
         self.l_tv_filtering = TimeVarFIRFilter()
         # done
 
-    def forward(self, har_component, noi_component, cond_feat, cut_f):
+    def forward(
+        self,
+        har_component: torch.Tensor,
+        noi_component: torch.Tensor,
+        cond_feat: torch.Tensor,
+        cut_f: torch.Tensor,
+    ) -> torch.Tensor:
         # harmonic component
         for l_har_block in self.l_har_blocks:
             har_component = l_har_block(har_component, cond_feat)
@@ -866,29 +897,29 @@ class HnSincNSF(torch_nn.Module):
 
     def __init__(
         self,
-        cin_channels,
-        out_channels,
-        upsample_rate=120,
-        sample_rate=16000,
-        out_lf0_idx=60,
-        out_lf0_mean=5.953093881972361,
-        out_lf0_scale=0.23435173188961034,
-        out_vuv_idx=61,
-        out_vuv_mean=0.8027627522670242,
-        out_vuv_scale=0.39791295007789834,
-        sine_amp=0.1,
-        noise_std=0.003,
-        hidden_dim=64,
-        cnn_kernel_s=3,
-        filter_block_num=5,
-        cnn_num_in_block=10,
-        harmonic_num=7,
-        sinc_order=31,
-        vuv_threshold=0.3,
-        aux_context_window=0,
-        upsample_net=None,
-        upsample_params=None,
-        concat_norm_f0=True,
+        cin_channels: int,
+        out_channels: int,
+        upsample_rate: int = 120,
+        sample_rate: int = 16000,
+        out_lf0_idx: int = 60,
+        out_lf0_mean: float = 5.953093881972361,
+        out_lf0_scale: float = 0.23435173188961034,
+        out_vuv_idx: int = 61,
+        out_vuv_mean: float = 0.8027627522670242,
+        out_vuv_scale: float = 0.39791295007789834,
+        sine_amp: float = 0.1,
+        noise_std: float = 0.003,
+        hidden_dim: int = 64,
+        cnn_kernel_s: int = 3,
+        filter_block_num: int = 5,
+        cnn_num_in_block: int = 10,
+        harmonic_num: int = 7,
+        sinc_order: int = 31,
+        vuv_threshold: float = 0.3,
+        aux_context_window: int = 0,
+        upsample_net: str | None = None,
+        upsample_params: dict[str, Any] | None = None,
+        concat_norm_f0: bool = True,
     ) -> None:
         super().__init__()
 
@@ -962,7 +993,7 @@ class HnSincNSF(torch_nn.Module):
             self.cnn_num_in_block,
         )
 
-    def forward(self, x):
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
         """definition of forward method
         Assume x (batchsize=1, length, dim)
         Return output(batchsize=1, length)
@@ -1001,7 +1032,12 @@ class HnSincNSF(torch_nn.Module):
         # (B, T, C) -> (B, C, T)
         return output.transpose(1, 2)
 
-    def inference(self, c=None, x=None, normalize_before=False):
+    def inference(
+        self,
+        c: torch.Tensor | np.ndarray | None = None,
+        x: torch.Tensor | None = None,
+        normalize_before: bool = False,
+    ) -> torch.Tensor:
         if not isinstance(c, torch.Tensor):
             c = torch.tensor(c, dtype=torch.float).to(next(self.parameters()).device)
         if normalize_before:
@@ -1012,7 +1048,7 @@ class HnSincNSF(torch_nn.Module):
     def remove_weight_norm(self) -> None:
         """Remove weight normalization module from all of the layers."""
 
-        def _remove_weight_norm(m) -> None:
+        def _remove_weight_norm(m: torch_nn.Module) -> None:
             try:
                 torch.nn.utils.remove_weight_norm(m)
             except ValueError:  # this module didn't have weight norm
@@ -1023,7 +1059,7 @@ class HnSincNSF(torch_nn.Module):
     def apply_weight_norm(self) -> None:
         """Apply weight normalization module from all of the layers."""
 
-        def _apply_weight_norm(m) -> None:
+        def _apply_weight_norm(m: torch_nn.Module) -> None:
             if isinstance(m, (torch.nn.Conv1d, torch.nn.Conv2d)):
                 torch.nn.utils.parametrizations.weight_norm(m)
 

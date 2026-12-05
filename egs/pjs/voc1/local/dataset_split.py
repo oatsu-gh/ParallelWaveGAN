@@ -1,6 +1,7 @@
 import argparse
 import os
 import shutil
+from collections.abc import Callable
 
 UTT_PREFIX = "pjs"
 DEV_LIST = [
@@ -29,80 +30,84 @@ TEST_LIST = [
 ]
 
 
-def train_check(song):
+def train_check(song: str) -> bool:
     return (song not in DEV_LIST) and (song not in TEST_LIST)
 
 
-def dev_check(song):
+def dev_check(song: str) -> bool:
     return song in DEV_LIST
 
 
-def test_check(song):
+def test_check(song: str) -> bool:
     return song in TEST_LIST
 
 
-def pack_zero(string, size=20):
+def pack_zero(string: str, size: int = 20) -> str:
     if len(string) < size:
         string = "0" * (size - len(string)) + string
     return string
 
 
-def makedir(data_url) -> None:
+def makedir(data_url: str) -> None:
     if os.path.exists(data_url):
         shutil.rmtree(data_url)
 
     os.makedirs(data_url)
 
 
-def process_text_info(text):
-    info = open(text, encoding="utf-8")
-    label_info = []
-    text_info = []
-    for line in info.readlines():
-        line = line.strip().split()
-        label_info.append(
-            f"{float(line[0]) / 1e7} {float(line[1]) / 1e7} {line[2].strip()}"
-        )
-        text_info.append(line[2].strip())
-    return " ".join(label_info), " ".join(text_info)
+def process_text_info(text: str) -> tuple[str, str]:
+    with open(text, encoding="utf-8") as info:
+        label_info = []
+        text_info = []
+        for line in info.readlines():
+            line = line.strip().split()
+            label_info.append(
+                f"{float(line[0]) / 1e7} {float(line[1]) / 1e7} {line[2].strip()}"
+            )
+            text_info.append(line[2].strip())
+        return " ".join(label_info), " ".join(text_info)
 
 
-def process_subset(src_data, subset, check_func, fs) -> None:
+def process_subset(
+    src_data: str, subset: str, check_func: Callable[[str], bool], fs: int
+) -> None:
     subfolder = os.listdir(src_data)
     makedir(subset)
-    wavscp = open(os.path.join(subset, "wav.scp"), "w", encoding="utf-8")
-    utt2spk = open(os.path.join(subset, "utt2spk"), "w", encoding="utf-8")
-    label_scp = open(os.path.join(subset, "label"), "w", encoding="utf-8")
-    fixed_data = os.path.join(subset, "fix_byte")
-    makedir(fixed_data)
+    with (
+        open(os.path.join(subset, "wav.scp"), "w", encoding="utf-8") as wavscp,
+        open(os.path.join(subset, "utt2spk"), "w", encoding="utf-8") as utt2spk,
+        open(os.path.join(subset, "label"), "w", encoding="utf-8") as label_scp,
+    ):
+        fixed_data = os.path.join(subset, "fix_byte")
+        makedir(fixed_data)
 
-    for folder in subfolder:
-        if not os.path.isdir(os.path.join(src_data, folder)):
-            continue
-        if not check_func(folder):
-            continue
-        if folder == "background_noise":
-            continue
-        utt_id = f"{UTT_PREFIX}_{pack_zero(folder)}"
+        for folder in subfolder:
+            if not os.path.isdir(os.path.join(src_data, folder)):
+                continue
+            if not check_func(folder):
+                continue
+            if folder == "background_noise":
+                continue
+            utt_id = f"{UTT_PREFIX}_{pack_zero(folder)}"
 
-        makedir(os.path.join(fixed_data, folder))
-        cmd = (
-            f"sox {os.path.join(src_data, folder, folder)}_song.wav -c 1 -t wavpcm -b"
-            f" 16 -r {fs} {os.path.join(fixed_data, folder, folder)}_bits16.wav"
-        )
-        print(f"cmd: {cmd}")
-        os.system(cmd)
-
-        wavscp.write(
-            "{} {}\n".format(
-                utt_id, os.path.join(fixed_data, folder, f"{folder}_bits16.wav")
+            makedir(os.path.join(fixed_data, folder))
+            cmd = (
+                f"sox {os.path.join(src_data, folder, folder)}_song.wav -c 1 -t wavpcm -b"
+                f" 16 -r {fs} {os.path.join(fixed_data, folder, folder)}_bits16.wav"
             )
-        )
-        utt2spk.write(f"{utt_id} {UTT_PREFIX}\n")
-        label_info, _text_info = process_text_info(
-            os.path.join(src_data, folder, f"{folder}.lab")
-        )
-        label_scp.write(f"{utt_id} {label_info}\n")
+            print(f"cmd: {cmd}")
+            os.system(cmd)
+
+            wavscp.write(
+                "{} {}\n".format(
+                    utt_id, os.path.join(fixed_data, folder, f"{folder}_bits16.wav")
+                )
+            )
+            utt2spk.write(f"{utt_id} {UTT_PREFIX}\n")
+            label_info, _text_info = process_text_info(
+                os.path.join(src_data, folder, f"{folder}.lab")
+            )
+            label_scp.write(f"{utt_id} {label_info}\n")
 
 
 if __name__ == "__main__":

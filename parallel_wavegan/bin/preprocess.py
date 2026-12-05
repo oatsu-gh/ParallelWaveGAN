@@ -20,18 +20,18 @@ from parallel_wavegan.utils import write_hdf5
 
 
 def logmelfilterbank(
-    audio,
-    sampling_rate,
-    fft_size=1024,
-    hop_size=256,
-    win_length=None,
-    window="hann",
-    num_mels=80,
-    fmin=None,
-    fmax=None,
-    eps=1e-10,
-    log_base=10.0,
-):
+    audio: np.ndarray,
+    sampling_rate: int,
+    fft_size: int = 1024,
+    hop_size: int = 256,
+    win_length: int | None = None,
+    window: str = "hann",
+    num_mels: int = 80,
+    fmin: float | None = None,
+    fmax: float | None = None,
+    eps: float = 1e-10,
+    log_base: float | None = 10.0,
+) -> np.ndarray:
     """Compute log-Mel filterbank feature.
 
     Args:
@@ -249,7 +249,7 @@ def main() -> None:
         if config["global_gain_scale"] > 0.0:
             audio *= config["global_gain_scale"]
         if np.abs(audio).max() >= 1.0:
-            logging.warn(
+            logging.warning(
                 f"{utt_id} causes clipping. "
                 "it is better to re-consider global gain scale."
             )

@@ -9,10 +9,10 @@ This code is modified from https://github.com/pytorch/pytorch/blob/v1.3.0/torch/
 import os
 import subprocess
 import sys
-from argparse import REMAINDER, ArgumentParser
+from argparse import REMAINDER, ArgumentParser, Namespace
 
 
-def parse_args():
+def parse_args() -> Namespace:
     """Parse arguments."""
     parser = ArgumentParser(
         description=(

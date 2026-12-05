@@ -6,6 +6,8 @@ This code is based on https://github.com/jik876/hifi-gan.
 
 import copy
 import logging
+from collections.abc import Sequence
+from typing import Any, cast
 
 import numpy as np
 import torch
@@ -21,20 +23,20 @@ class HiFiGANGenerator(torch.nn.Module):
 
     def __init__(
         self,
-        in_channels=80,
-        out_channels=1,
-        channels=512,
-        kernel_size=7,
-        upsample_scales=(8, 8, 2, 2),
-        upsample_kernel_sizes=(16, 16, 4, 4),
-        resblock_kernel_sizes=(3, 7, 11),
-        resblock_dilations=None,
-        use_additional_convs=True,
-        bias=True,
-        nonlinear_activation="LeakyReLU",
-        nonlinear_activation_params=None,
-        use_causal_conv=False,
-        use_weight_norm=True,
+        in_channels: int = 80,
+        out_channels: int = 1,
+        channels: int = 512,
+        kernel_size: int = 7,
+        upsample_scales: Sequence[int] = (8, 8, 2, 2),
+        upsample_kernel_sizes: Sequence[int] = (16, 16, 4, 4),
+        resblock_kernel_sizes: Sequence[int] = (3, 7, 11),
+        resblock_dilations: Sequence[Sequence[int]] | None = None,
+        use_additional_convs: bool = True,
+        bias: bool = True,
+        nonlinear_activation: str = "LeakyReLU",
+        nonlinear_activation_params: dict[str, Any] | None = None,
+        use_causal_conv: bool = False,
+        use_weight_norm: bool = True,
     ) -> None:
         """Initialize HiFiGANGenerator module.
 
@@ -127,7 +129,7 @@ class HiFiGANGenerator(torch.nn.Module):
                     ResidualBlock(
                         kernel_size=resblock_kernel_sizes[j],
                         channels=channels // (2 ** (i + 1)),
-                        dilations=resblock_dilations[j],
+                        dilations=list(resblock_dilations[j]),
                         bias=bias,
                         use_additional_convs=use_additional_convs,
                         nonlinear_activation=nonlinear_activation,
@@ -170,7 +172,7 @@ class HiFiGANGenerator(torch.nn.Module):
         # reset parameters
         self.reset_parameters()
 
-    def forward(self, c):
+    def forward(self, c: torch.Tensor) -> torch.Tensor:
         """Calculate forward propagation.
 
         Args:
@@ -183,7 +185,7 @@ class HiFiGANGenerator(torch.nn.Module):
         c = self.input_conv(c)
         for i in range(self.num_upsamples):
             c = self.upsamples[i](c)
-            cs = 0.0  # initialize
+            cs: Any = 0.0  # initialize
             for j in range(self.num_blocks):
                 cs += self.blocks[i * self.num_blocks + j](c)
             c = cs / self.num_blocks
@@ -199,7 +201,7 @@ class HiFiGANGenerator(torch.nn.Module):
 
         """
 
-        def _reset_parameters(m) -> None:
+        def _reset_parameters(m: torch.nn.Module) -> None:
             if isinstance(m, (torch.nn.Conv1d, torch.nn.ConvTranspose1d)):
                 m.weight.data.normal_(0.0, 0.01)
                 logging.debug(f"Reset parameters in {m}.")
@@ -213,26 +215,26 @@ class HiFiGANGenerator(torch.nn.Module):
     def remove_parametrizations(self, tensor_name: str) -> None:
         """Remove the parametrizations"""
 
-        def _remove_parametrizations(m, tensor_name) -> None:
+        def _remove_parametrizations(m: torch.nn.Module) -> None:
             try:
                 logging.debug(f"Parametrizations ({tensor_name}) are removed from {m}.")
                 torch.nn.utils.parametrize.remove_parametrizations(m, tensor_name)
             except ValueError:  # this module didn't have the parameter
                 return
 
-        self.apply(_remove_parametrizations, tensor_name)
+        self.apply(_remove_parametrizations)
 
     def apply_weight_norm(self) -> None:
         """Apply weight normalization module from all of the layers."""
 
-        def _apply_weight_norm(m) -> None:
+        def _apply_weight_norm(m: torch.nn.Module) -> None:
             if isinstance(m, (torch.nn.Conv1d, torch.nn.ConvTranspose1d)):
                 torch.nn.utils.parametrizations.weight_norm(m)
                 logging.debug(f"Weight norm is applied to {m}.")
 
         self.apply(_apply_weight_norm)
 
-    def register_stats(self, stats) -> None:
+    def register_stats(self, stats: str) -> None:
         """Register stats for de-normalization as buffer.
 
         Args:
@@ -250,7 +252,9 @@ class HiFiGANGenerator(torch.nn.Module):
         self.register_buffer("scale", torch.from_numpy(scale).float())
         logging.info("Successfully registered stats as buffer.")
 
-    def inference(self, c, normalize_before=False):
+    def inference(
+        self, c: torch.Tensor | np.ndarray, normalize_before: bool = False
+    ) -> torch.Tensor:
         """Perform inference.
 
         Args:
@@ -264,7 +268,7 @@ class HiFiGANGenerator(torch.nn.Module):
         if not isinstance(c, torch.Tensor):
             c = torch.tensor(c, dtype=torch.float).to(next(self.parameters()).device)
         if normalize_before:
-            c = (c - self.mean) / self.scale
+            c = (c - cast(torch.Tensor, self.mean)) / cast(torch.Tensor, self.scale)
         c = self.forward(c.transpose(1, 0).unsqueeze(0))
         return c.squeeze(0).transpose(1, 0)
 
@@ -274,18 +278,18 @@ class HiFiGANPeriodDiscriminator(torch.nn.Module):
 
     def __init__(
         self,
-        in_channels=1,
-        out_channels=1,
-        period=3,
-        kernel_sizes=None,
-        channels=32,
-        downsample_scales=None,
-        max_downsample_channels=1024,
-        bias=True,
-        nonlinear_activation="LeakyReLU",
-        nonlinear_activation_params=None,
-        use_weight_norm=True,
-        use_spectral_norm=False,
+        in_channels: int = 1,
+        out_channels: int = 1,
+        period: int = 3,
+        kernel_sizes: Sequence[int] | None = None,
+        channels: int = 32,
+        downsample_scales: Sequence[int] | None = None,
+        max_downsample_channels: int = 1024,
+        bias: bool = True,
+        nonlinear_activation: str = "LeakyReLU",
+        nonlinear_activation_params: dict[str, Any] | None = None,
+        use_weight_norm: bool = True,
+        use_spectral_norm: bool = False,
     ) -> None:
         """Initialize HiFiGANPeriodDiscriminator module.
 
@@ -359,7 +363,7 @@ class HiFiGANPeriodDiscriminator(torch.nn.Module):
         if use_spectral_norm:
             self.apply_spectral_norm()
 
-    def forward(self, x):
+    def forward(self, x: torch.Tensor) -> list[torch.Tensor]:
         """Calculate forward propagation.
 
         Args:
@@ -391,7 +395,7 @@ class HiFiGANPeriodDiscriminator(torch.nn.Module):
     def apply_weight_norm(self) -> None:
         """Apply weight normalization module from all of the layers."""
 
-        def _apply_weight_norm(m) -> None:
+        def _apply_weight_norm(m: torch.nn.Module) -> None:
             if isinstance(m, torch.nn.Conv2d):
                 torch.nn.utils.parametrizations.weight_norm(m)
                 logging.debug(f"Weight norm is applied to {m}.")
@@ -401,7 +405,7 @@ class HiFiGANPeriodDiscriminator(torch.nn.Module):
     def apply_spectral_norm(self) -> None:
         """Apply spectral normalization module from all of the layers."""
 
-        def _apply_spectral_norm(m) -> None:
+        def _apply_spectral_norm(m: torch.nn.Module) -> None:
             if isinstance(m, torch.nn.Conv2d):
                 torch.nn.utils.spectral_norm(m)
                 logging.debug(f"Spectral norm is applied to {m}.")
@@ -414,8 +418,8 @@ class HiFiGANMultiPeriodDiscriminator(torch.nn.Module):
 
     def __init__(
         self,
-        periods=None,
-        discriminator_params=None,
+        periods: Sequence[int] | None = None,
+        discriminator_params: dict[str, Any] | None = None,
     ) -> None:
         """Initialize HiFiGANMultiPeriodDiscriminator module.
 
@@ -448,7 +452,7 @@ class HiFiGANMultiPeriodDiscriminator(torch.nn.Module):
             params["period"] = period
             self.discriminators += [HiFiGANPeriodDiscriminator(**params)]
 
-    def forward(self, x):
+    def forward(self, x: torch.Tensor) -> list[list[torch.Tensor]]:
         """Calculate forward propagation.
 
         Args:
@@ -470,18 +474,18 @@ class HiFiGANScaleDiscriminator(torch.nn.Module):
 
     def __init__(
         self,
-        in_channels=1,
-        out_channels=1,
-        kernel_sizes=None,
-        channels=128,
-        max_downsample_channels=1024,
-        max_groups=16,
-        bias=True,
-        downsample_scales=None,
-        nonlinear_activation="LeakyReLU",
-        nonlinear_activation_params=None,
-        use_weight_norm=True,
-        use_spectral_norm=False,
+        in_channels: int = 1,
+        out_channels: int = 1,
+        kernel_sizes: Sequence[int] | None = None,
+        channels: int = 128,
+        max_downsample_channels: int = 1024,
+        max_groups: int = 16,
+        bias: bool = True,
+        downsample_scales: Sequence[int] | None = None,
+        nonlinear_activation: str = "LeakyReLU",
+        nonlinear_activation_params: dict[str, Any] | None = None,
+        use_weight_norm: bool = True,
+        use_spectral_norm: bool = False,
     ) -> None:
         """Initilize HiFiGAN scale discriminator module.
 
@@ -596,7 +600,7 @@ class HiFiGANScaleDiscriminator(torch.nn.Module):
         if use_spectral_norm:
             self.apply_spectral_norm()
 
-    def forward(self, x):
+    def forward(self, x: torch.Tensor) -> list[torch.Tensor]:
         """Calculate forward propagation.
 
         Args:
@@ -616,7 +620,7 @@ class HiFiGANScaleDiscriminator(torch.nn.Module):
     def apply_weight_norm(self) -> None:
         """Apply weight normalization module from all of the layers."""
 
-        def _apply_weight_norm(m) -> None:
+        def _apply_weight_norm(m: torch.nn.Module) -> None:
             if isinstance(m, torch.nn.Conv2d):
                 torch.nn.utils.parametrizations.weight_norm(m)
                 logging.debug(f"Weight norm is applied to {m}.")
@@ -626,7 +630,7 @@ class HiFiGANScaleDiscriminator(torch.nn.Module):
     def apply_spectral_norm(self) -> None:
         """Apply spectral normalization module from all of the layers."""
 
-        def _apply_spectral_norm(m) -> None:
+        def _apply_spectral_norm(m: torch.nn.Module) -> None:
             if isinstance(m, torch.nn.Conv2d):
                 torch.nn.utils.spectral_norm(m)
                 logging.debug(f"Spectral norm is applied to {m}.")
@@ -639,12 +643,12 @@ class HiFiGANMultiScaleDiscriminator(torch.nn.Module):
 
     def __init__(
         self,
-        scales=3,
-        downsample_pooling="AvgPool1d",
+        scales: int = 3,
+        downsample_pooling: str = "AvgPool1d",
         # follow the official implementation setting
-        downsample_pooling_params=None,
-        discriminator_params=None,
-        follow_official_norm=False,
+        downsample_pooling_params: dict[str, Any] | None = None,
+        discriminator_params: dict[str, Any] | None = None,
+        follow_official_norm: bool = False,
     ) -> None:
         """Initilize HiFiGAN multi-scale discriminator module.
 
@@ -691,7 +695,7 @@ class HiFiGANMultiScaleDiscriminator(torch.nn.Module):
             **downsample_pooling_params
         )
 
-    def forward(self, x):
+    def forward(self, x: torch.Tensor) -> list[list[torch.Tensor]]:
         """Calculate forward propagation.
 
         Args:
@@ -715,14 +719,14 @@ class HiFiGANMultiScaleMultiPeriodDiscriminator(torch.nn.Module):
     def __init__(
         self,
         # Multi-scale discriminator related
-        scales=3,
-        scale_downsample_pooling="AvgPool1d",
-        scale_downsample_pooling_params=None,
-        scale_discriminator_params=None,
-        follow_official_norm=True,
+        scales: int = 3,
+        scale_downsample_pooling: str = "AvgPool1d",
+        scale_downsample_pooling_params: dict[str, Any] | None = None,
+        scale_discriminator_params: dict[str, Any] | None = None,
+        follow_official_norm: bool = True,
         # Multi-period discriminator related
-        periods=None,
-        period_discriminator_params=None,
+        periods: Sequence[int] | None = None,
+        period_discriminator_params: dict[str, Any] | None = None,
     ) -> None:
         """Initilize HiFiGAN multi-scale + multi-period discriminator module.
 
@@ -787,7 +791,7 @@ class HiFiGANMultiScaleMultiPeriodDiscriminator(torch.nn.Module):
             discriminator_params=period_discriminator_params,
         )
 
-    def forward(self, x):
+    def forward(self, x: torch.Tensor) -> list[list[torch.Tensor]]:
         """Calculate forward propagation.
 
         Args:

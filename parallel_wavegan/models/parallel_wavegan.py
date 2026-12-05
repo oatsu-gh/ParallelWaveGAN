@@ -5,6 +5,8 @@
 
 import logging
 import math
+from collections.abc import Callable
+from typing import Any, cast
 
 import numpy as np
 import torch
@@ -20,23 +22,23 @@ class ParallelWaveGANGenerator(torch.nn.Module):
 
     def __init__(
         self,
-        in_channels=1,
-        out_channels=1,
-        kernel_size=3,
-        layers=30,
-        stacks=3,
-        residual_channels=64,
-        gate_channels=128,
-        skip_channels=64,
-        aux_channels=80,
-        aux_context_window=2,
-        dropout=0.0,
-        bias=True,
-        use_weight_norm=True,
-        use_causal_conv=False,
-        upsample_conditional_features=True,
-        upsample_net="ConvInUpsampleNetwork",
-        upsample_params=None,
+        in_channels: int = 1,
+        out_channels: int = 1,
+        kernel_size: int = 3,
+        layers: int = 30,
+        stacks: int = 3,
+        residual_channels: int = 64,
+        gate_channels: int = 128,
+        skip_channels: int = 64,
+        aux_channels: int = 80,
+        aux_context_window: int = 2,
+        dropout: float = 0.0,
+        bias: bool = True,
+        use_weight_norm: bool = True,
+        use_causal_conv: bool = False,
+        upsample_conditional_features: bool = True,
+        upsample_net: str = "ConvInUpsampleNetwork",
+        upsample_params: dict[str, Any] | None = None,
     ) -> None:
         """Initialize Parallel WaveGAN Generator module.
 
@@ -140,7 +142,7 @@ class ParallelWaveGANGenerator(torch.nn.Module):
         if use_weight_norm:
             self.apply_weight_norm()
 
-    def forward(self, x, c):
+    def forward(self, x: torch.Tensor, c: torch.Tensor | None) -> torch.Tensor:
         """Calculate forward propagation.
 
         Args:
@@ -158,7 +160,7 @@ class ParallelWaveGANGenerator(torch.nn.Module):
 
         # encode to hidden representation
         x = self.first_conv(x)
-        skips = 0
+        skips: Any = 0
         for f in self.conv_layers:
             x, h = f(x, c)
             skips += h
@@ -174,7 +176,7 @@ class ParallelWaveGANGenerator(torch.nn.Module):
     def remove_weight_norm(self) -> None:
         """Remove weight normalization module from all of the layers."""
 
-        def _remove_weight_norm(m) -> None:
+        def _remove_weight_norm(m: torch.nn.Module) -> None:
             try:
                 logging.debug(f"Weight norm is removed from {m}.")
                 torch.nn.utils.remove_weight_norm(m)
@@ -186,7 +188,7 @@ class ParallelWaveGANGenerator(torch.nn.Module):
     def apply_weight_norm(self) -> None:
         """Apply weight normalization module from all of the layers."""
 
-        def _apply_weight_norm(m) -> None:
+        def _apply_weight_norm(m: torch.nn.Module) -> None:
             if isinstance(m, (torch.nn.Conv1d, torch.nn.Conv2d)):
                 torch.nn.utils.parametrizations.weight_norm(m)
                 logging.debug(f"Weight norm is applied to {m}.")
@@ -194,20 +196,25 @@ class ParallelWaveGANGenerator(torch.nn.Module):
         self.apply(_apply_weight_norm)
 
     @staticmethod
-    def _get_receptive_field_size(layers, stacks, kernel_size, dilation=lambda x: 2**x):
+    def _get_receptive_field_size(
+        layers: int,
+        stacks: int,
+        kernel_size: int,
+        dilation: Callable[[int], int] = lambda x: 2**x,
+    ) -> int:
         assert layers % stacks == 0
         layers_per_cycle = layers // stacks
         dilations = [dilation(i % layers_per_cycle) for i in range(layers)]
         return (kernel_size - 1) * sum(dilations) + 1
 
     @property
-    def receptive_field_size(self):
+    def receptive_field_size(self) -> int:
         """Return receptive field size."""
         return self._get_receptive_field_size(
             self.layers, self.stacks, self.kernel_size
         )
 
-    def register_stats(self, stats) -> None:
+    def register_stats(self, stats: str) -> None:
         """Register stats for de-normalization as buffer.
 
         Args:
@@ -225,7 +232,12 @@ class ParallelWaveGANGenerator(torch.nn.Module):
         self.register_buffer("scale", torch.from_numpy(scale).float())
         logging.info("Successfully registered stats as buffer.")
 
-    def inference(self, c=None, x=None, normalize_before=False):
+    def inference(
+        self,
+        c: torch.Tensor | np.ndarray | None = None,
+        x: torch.Tensor | np.ndarray | None = None,
+        normalize_before: bool = False,
+    ) -> torch.Tensor:
         """Perform inference.
 
         Args:
@@ -254,7 +266,7 @@ class ParallelWaveGANGenerator(torch.nn.Module):
                     next(self.parameters()).device
                 )
             if normalize_before:
-                c = (c - self.mean) / self.scale
+                c = (c - cast(torch.Tensor, self.mean)) / cast(torch.Tensor, self.scale)
             c = c.transpose(1, 0).unsqueeze(0)
             c = torch.nn.ReplicationPad1d(self.aux_context_window)(c)
         return self.forward(x, c).squeeze(0).transpose(1, 0)
@@ -265,16 +277,16 @@ class ParallelWaveGANDiscriminator(torch.nn.Module):
 
     def __init__(
         self,
-        in_channels=1,
-        out_channels=1,
-        kernel_size=3,
-        layers=10,
-        conv_channels=64,
-        dilation_factor=1,
-        nonlinear_activation="LeakyReLU",
-        nonlinear_activation_params=None,
-        bias=True,
-        use_weight_norm=True,
+        in_channels: int = 1,
+        out_channels: int = 1,
+        kernel_size: int = 3,
+        layers: int = 10,
+        conv_channels: int = 64,
+        dilation_factor: int = 1,
+        nonlinear_activation: str = "LeakyReLU",
+        nonlinear_activation_params: dict[str, Any] | None = None,
+        bias: bool = True,
+        use_weight_norm: bool = True,
     ) -> None:
         """Initialize Parallel WaveGAN Discriminator module.
 
@@ -335,7 +347,7 @@ class ParallelWaveGANDiscriminator(torch.nn.Module):
         if use_weight_norm:
             self.apply_weight_norm()
 
-    def forward(self, x):
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
         """Calculate forward propagation.
 
         Args:
@@ -352,7 +364,7 @@ class ParallelWaveGANDiscriminator(torch.nn.Module):
     def apply_weight_norm(self) -> None:
         """Apply weight normalization module from all of the layers."""
 
-        def _apply_weight_norm(m) -> None:
+        def _apply_weight_norm(m: torch.nn.Module) -> None:
             if isinstance(m, (torch.nn.Conv1d, torch.nn.Conv2d)):
                 torch.nn.utils.parametrizations.weight_norm(m)
                 logging.debug(f"Weight norm is applied to {m}.")
@@ -362,7 +374,7 @@ class ParallelWaveGANDiscriminator(torch.nn.Module):
     def remove_weight_norm(self) -> None:
         """Remove weight normalization module from all of the layers."""
 
-        def _remove_weight_norm(m) -> None:
+        def _remove_weight_norm(m: torch.nn.Module) -> None:
             try:
                 logging.debug(f"Weight norm is removed from {m}.")
                 torch.nn.utils.remove_weight_norm(m)
@@ -377,20 +389,20 @@ class ResidualParallelWaveGANDiscriminator(torch.nn.Module):
 
     def __init__(
         self,
-        in_channels=1,
-        out_channels=1,
-        kernel_size=3,
-        layers=30,
-        stacks=3,
-        residual_channels=64,
-        gate_channels=128,
-        skip_channels=64,
-        dropout=0.0,
-        bias=True,
-        use_weight_norm=True,
-        use_causal_conv=False,
-        nonlinear_activation="LeakyReLU",
-        nonlinear_activation_params=None,
+        in_channels: int = 1,
+        out_channels: int = 1,
+        kernel_size: int = 3,
+        layers: int = 30,
+        stacks: int = 3,
+        residual_channels: int = 64,
+        gate_channels: int = 128,
+        skip_channels: int = 64,
+        dropout: float = 0.0,
+        bias: bool = True,
+        use_weight_norm: bool = True,
+        use_causal_conv: bool = False,
+        nonlinear_activation: str = "LeakyReLU",
+        nonlinear_activation_params: dict[str, Any] | None = None,
     ) -> None:
         """Initialize Parallel WaveGAN Discriminator module.
 
@@ -469,7 +481,7 @@ class ResidualParallelWaveGANDiscriminator(torch.nn.Module):
         if use_weight_norm:
             self.apply_weight_norm()
 
-    def forward(self, x):
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
         """Calculate forward propagation.
 
         Args:
@@ -481,7 +493,7 @@ class ResidualParallelWaveGANDiscriminator(torch.nn.Module):
         """
         x = self.first_conv(x)
 
-        skips = 0
+        skips: Any = 0
         for f in self.conv_layers:
             x, h = f(x, None)
             skips += h
@@ -496,7 +508,7 @@ class ResidualParallelWaveGANDiscriminator(torch.nn.Module):
     def apply_weight_norm(self) -> None:
         """Apply weight normalization module from all of the layers."""
 
-        def _apply_weight_norm(m) -> None:
+        def _apply_weight_norm(m: torch.nn.Module) -> None:
             if isinstance(m, (torch.nn.Conv1d, torch.nn.Conv2d)):
                 torch.nn.utils.parametrizations.weight_norm(m)
                 logging.debug(f"Weight norm is applied to {m}.")
@@ -506,7 +518,7 @@ class ResidualParallelWaveGANDiscriminator(torch.nn.Module):
     def remove_weight_norm(self) -> None:
         """Remove weight normalization module from all of the layers."""
 
-        def _remove_weight_norm(m) -> None:
+        def _remove_weight_norm(m: torch.nn.Module) -> None:
             try:
                 logging.debug(f"Weight norm is removed from {m}.")
                 torch.nn.utils.remove_weight_norm(m)

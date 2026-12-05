@@ -4,6 +4,8 @@ This code is drived from https://github.com/LiyuanLucasLiu/RAdam.
 """
 
 import math
+from collections.abc import Callable, Iterable
+from typing import Any, overload
 
 import torch
 from torch.optim.optimizer import Optimizer
@@ -13,18 +15,29 @@ class RAdam(Optimizer):
     """Rectified Adam optimizer."""
 
     def __init__(
-        self, params, lr=1e-3, betas=(0.9, 0.999), eps=1e-8, weight_decay=0
+        self,
+        params: Iterable[Any],
+        lr: float = 1e-3,
+        betas: tuple[float, float] = (0.9, 0.999),
+        eps: float = 1e-8,
+        weight_decay: float = 0,
     ) -> None:
         """Initilize RAdam optimizer."""
         defaults = dict(lr=lr, betas=betas, eps=eps, weight_decay=weight_decay)
-        self.buffer = [[None, None, None] for ind in range(10)]
+        self.buffer: list[list[Any]] = [[None, None, None] for ind in range(10)]
         super().__init__(params, defaults)
 
-    def __setstate__(self, state):
+    def __setstate__(self, state: dict[str, Any]) -> None:
         """Set state."""
         super().__setstate__(state)
 
-    def step(self, closure=None):
+    @overload
+    def step(self, closure: None = None) -> None: ...
+
+    @overload
+    def step(self, closure: Callable[[], float]) -> float: ...
+
+    def step(self, closure: Callable[[], float] | None = None) -> float | None:
         """Run one step."""
         loss = None
         if closure is not None:

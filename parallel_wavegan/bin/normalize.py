@@ -174,7 +174,7 @@ def main() -> None:
     else:
         raise ValueError("support only hdf5 or npy format.")
     # from version 0.23.0, this information is needed
-    scaler.n_features_in_ = scaler.mean_.shape[0]
+    scaler.n_features_in_ = scaler.mean_.shape[0]  # ty: ignore[missing-attribute]  # fitted attribute set manually
 
     # process each file
     for items in tqdm(dataset):

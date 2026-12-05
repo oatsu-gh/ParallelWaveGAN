@@ -9,6 +9,8 @@ import os
 import re
 import sys
 import tarfile
+from collections.abc import Iterator, KeysView, Mapping
+from typing import Any
 
 import h5py
 import numpy as np
@@ -56,7 +58,9 @@ PRETRAINED_MODEL_LIST = {
 }
 
 
-def find_files(root_dir, query="*.wav", include_root_dir=True):
+def find_files(
+    root_dir: str, query: str = "*.wav", include_root_dir: bool = True
+) -> list[str]:
     """Find files recursively.
 
     Args:
@@ -81,7 +85,7 @@ def find_files(root_dir, query="*.wav", include_root_dir=True):
     return files
 
 
-def read_hdf5(hdf5_name, hdf5_path):
+def read_hdf5(hdf5_name: str, hdf5_path: str) -> np.ndarray:
     """Read hdf5 dataset.
 
     Args:
@@ -108,7 +112,12 @@ def read_hdf5(hdf5_name, hdf5_path):
     return hdf5_data
 
 
-def write_hdf5(hdf5_name, hdf5_path, write_data, is_overwrite=True) -> None:
+def write_hdf5(
+    hdf5_name: str | os.PathLike[str],
+    hdf5_path: str,
+    write_data: np.ndarray | list,
+    is_overwrite: bool = True,
+) -> None:
     """Write dataset to hdf5.
 
     Args:
@@ -185,7 +194,7 @@ class HDF5ScpLoader:
 
     """
 
-    def __init__(self, feats_scp, default_hdf5_path="feats") -> None:
+    def __init__(self, feats_scp: str, default_hdf5_path: str = "feats") -> None:
         """Initialize HDF5 scp loader.
 
         Args:
@@ -196,16 +205,16 @@ class HDF5ScpLoader:
         self.default_hdf5_path = default_hdf5_path
         with open(feats_scp) as f:
             lines = [line.replace("\n", "") for line in f.readlines()]
-        self.data = {}
+        self.data: dict[str, str] = {}
         for line in lines:
             key, value = line.split()
             self.data[key] = value
 
-    def get_path(self, key):
+    def get_path(self, key: str) -> str:
         """Get hdf5 file path for a given key."""
         return self.data[key]
 
-    def __getitem__(self, key):
+    def __getitem__(self, key: str) -> np.ndarray:
         """Get ndarray for a given key."""
         p = self.data[key]
         if ":" in p:
@@ -224,15 +233,15 @@ class HDF5ScpLoader:
         """Return the length of the scp file."""
         return len(self.data)
 
-    def __iter__(self):
+    def __iter__(self) -> Iterator[str]:
         """Return the iterator of the scp file."""
         return iter(self.data)
 
-    def keys(self):
+    def keys(self) -> KeysView[str]:
         """Return the keys of the scp file."""
         return self.data.keys()
 
-    def values(self):
+    def values(self) -> Iterator[np.ndarray]:
         """Return the values of the scp file."""
         for key in self.keys():
             yield self[key]
@@ -252,7 +261,7 @@ class NpyScpLoader:
 
     """
 
-    def __init__(self, feats_scp) -> None:
+    def __init__(self, feats_scp: str) -> None:
         """Initialize npy scp loader.
 
         Args:
@@ -261,16 +270,16 @@ class NpyScpLoader:
         """
         with open(feats_scp) as f:
             lines = [line.replace("\n", "") for line in f.readlines()]
-        self.data = {}
+        self.data: dict[str, str] = {}
         for line in lines:
             key, value = line.split()
             self.data[key] = value
 
-    def get_path(self, key):
+    def get_path(self, key: str) -> str:
         """Get npy file path for a given key."""
         return self.data[key]
 
-    def __getitem__(self, key):
+    def __getitem__(self, key: str) -> np.ndarray:
         """Get ndarray for a given key."""
         return np.load(self.data[key])
 
@@ -278,21 +287,25 @@ class NpyScpLoader:
         """Return the length of the scp file."""
         return len(self.data)
 
-    def __iter__(self):
+    def __iter__(self) -> Iterator[str]:
         """Return the iterator of the scp file."""
         return iter(self.data)
 
-    def keys(self):
+    def keys(self) -> KeysView[str]:
         """Return the keys of the scp file."""
         return self.data.keys()
 
-    def values(self):
+    def values(self) -> Iterator[np.ndarray]:
         """Return the values of the scp file."""
         for key in self.keys():
             yield self[key]
 
 
-def load_model(checkpoint, config=None, stats=None):
+def load_model(
+    checkpoint: str | os.PathLike[str],
+    config: Mapping[str, Any] | None = None,
+    stats: str | None = None,
+) -> Any:  # noqa: ANN401 (generator class is chosen by config)
     """Load trained model.
 
     Args:
@@ -307,8 +320,8 @@ def load_model(checkpoint, config=None, stats=None):
     # load config if not provided
     if config is None:
         dirname = os.path.dirname(checkpoint)
-        config = os.path.join(dirname, "config.yml")
-        with open(config) as f:
+        config_path = os.path.join(dirname, "config.yml")
+        with open(config_path) as f:
             config = yaml.load(f, Loader=yaml.Loader)
 
     # lazy load for circular error
@@ -357,7 +370,7 @@ def load_model(checkpoint, config=None, stats=None):
     return model
 
 
-def download_pretrained_model(tag_or_url, download_dir=None):
+def download_pretrained_model(tag_or_url: str, download_dir: str | None = None) -> str:
     """Download pretrained model form google drive.
 
     Args:

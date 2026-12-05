@@ -3,6 +3,8 @@
 
 """Mel-spectrogram loss modules."""
 
+from typing import Any, cast
+
 import librosa
 import torch
 import torch.nn.functional as F
@@ -15,19 +17,19 @@ class MelSpectrogram(torch.nn.Module):
 
     def __init__(
         self,
-        fs=22050,
-        fft_size=1024,
-        hop_size=256,
-        win_length=None,
-        window="hann",
-        num_mels=80,
-        fmin=80,
-        fmax=7600,
-        center=True,
-        normalized=False,
-        onesided=True,
-        eps=1e-10,
-        log_base=10.0,
+        fs: int = 22050,
+        fft_size: int = 1024,
+        hop_size: int = 256,
+        win_length: int | None = None,
+        window: str | None = "hann",
+        num_mels: int = 80,
+        fmin: float | None = 80,
+        fmax: float | None = 7600,
+        center: bool = True,
+        normalized: bool = False,
+        onesided: bool = True,
+        eps: float = 1e-10,
+        log_base: float | None = 10.0,
     ) -> None:
         """Initialize MelSpectrogram module."""
         super().__init__()
@@ -55,7 +57,7 @@ class MelSpectrogram(torch.nn.Module):
             fmax=fmax,
         )
         self.register_buffer("melmat", torch.from_numpy(melmat.T).float())
-        self.stft_params = {
+        self.stft_params: dict[str, Any] = {
             "n_fft": self.fft_size,
             "win_length": self.win_length,
             "hop_length": self.hop_size,
@@ -76,7 +78,7 @@ class MelSpectrogram(torch.nn.Module):
         else:
             raise ValueError(f"log_base: {log_base} is not supported.")
 
-    def forward(self, x):
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
         """Calculate Mel-spectrogram.
 
         Args:
@@ -102,7 +104,7 @@ class MelSpectrogram(torch.nn.Module):
         x_power = x_stft[..., 0] ** 2 + x_stft[..., 1] ** 2
         x_amp = torch.sqrt(torch.clamp(x_power, min=self.eps))
 
-        x_mel = torch.matmul(x_amp, self.melmat)
+        x_mel = torch.matmul(x_amp, cast("torch.Tensor", self.melmat))
         x_mel = torch.clamp(x_mel, min=self.eps)
 
         return self.log(x_mel).transpose(1, 2)
@@ -113,19 +115,19 @@ class MelSpectrogramLoss(torch.nn.Module):
 
     def __init__(
         self,
-        fs=22050,
-        fft_size=1024,
-        hop_size=256,
-        win_length=None,
-        window="hann",
-        num_mels=80,
-        fmin=80,
-        fmax=7600,
-        center=True,
-        normalized=False,
-        onesided=True,
-        eps=1e-10,
-        log_base=10.0,
+        fs: int = 22050,
+        fft_size: int = 1024,
+        hop_size: int = 256,
+        win_length: int | None = None,
+        window: str | None = "hann",
+        num_mels: int = 80,
+        fmin: float | None = 80,
+        fmax: float | None = 7600,
+        center: bool = True,
+        normalized: bool = False,
+        onesided: bool = True,
+        eps: float = 1e-10,
+        log_base: float | None = 10.0,
     ) -> None:
         """Initialize Mel-spectrogram loss."""
         super().__init__()
@@ -145,7 +147,7 @@ class MelSpectrogramLoss(torch.nn.Module):
             log_base=log_base,
         )
 
-    def forward(self, y_hat, y):
+    def forward(self, y_hat: torch.Tensor, y: torch.Tensor) -> torch.Tensor:
         """Calculate Mel-spectrogram loss.
 
         Args:

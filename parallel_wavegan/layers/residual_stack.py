@@ -3,6 +3,8 @@
 
 """Residual stack module in MelGAN."""
 
+from typing import Any
+
 import torch
 
 from parallel_wavegan.layers import CausalConv1d
@@ -13,15 +15,15 @@ class ResidualStack(torch.nn.Module):
 
     def __init__(
         self,
-        kernel_size=3,
-        channels=32,
-        dilation=1,
-        bias=True,
-        nonlinear_activation="LeakyReLU",
-        nonlinear_activation_params=None,
-        pad="ReflectionPad1d",
-        pad_params=None,
-        use_causal_conv=False,
+        kernel_size: int = 3,
+        channels: int = 32,
+        dilation: int = 1,
+        bias: bool = True,
+        nonlinear_activation: str = "LeakyReLU",
+        nonlinear_activation_params: dict[str, Any] | None = None,
+        pad: str = "ReflectionPad1d",
+        pad_params: dict[str, Any] | None = None,
+        use_causal_conv: bool = False,
     ) -> None:
         """Initialize ResidualStack module.
 
@@ -74,7 +76,7 @@ class ResidualStack(torch.nn.Module):
         # defile extra layer for skip connection
         self.skip_layer = torch.nn.Conv1d(channels, channels, 1, bias=bias)
 
-    def forward(self, c):
+    def forward(self, c: torch.Tensor) -> torch.Tensor:
         """Calculate forward propagation.
 
         Args:

@@ -1,5 +1,7 @@
 # NOTE: code was adapted from https://github.com/MoonInTheRiver/DiffSinger
 
+from typing import Any, cast
+
 import numpy as np
 import torch
 import torch.nn as nn
@@ -13,24 +15,29 @@ from .nsf import SourceModuleHnNSF
 LRELU_SLOPE = 0.1
 
 
-def init_weights(m, mean=0.0, std=0.01) -> None:
+def init_weights(m: nn.Module, mean: float = 0.0, std: float = 0.01) -> None:
     classname = m.__class__.__name__
     if classname.find("Conv") != -1:
-        m.weight.data.normal_(mean, std)
+        cast(Any, m).weight.data.normal_(mean, std)
 
 
-def apply_weight_norm(m) -> None:
+def apply_weight_norm(m: nn.Module) -> None:
     classname = m.__class__.__name__
     if classname.find("Conv") != -1:
         weight_norm(m)
 
 
-def get_padding(kernel_size, dilation=1):
+def get_padding(kernel_size: int, dilation: int = 1) -> int:
     return int((kernel_size * dilation - dilation) / 2)
 
 
 class ResBlock1(torch.nn.Module):
-    def __init__(self, channels, kernel_size=3, dilation=(1, 3, 5)) -> None:
+    def __init__(
+        self,
+        channels: int,
+        kernel_size: int = 3,
+        dilation: tuple[int, int, int] | list[int] = (1, 3, 5),
+    ) -> None:
         super().__init__()
         self.convs1 = nn.ModuleList(
             [
@@ -104,7 +111,7 @@ class ResBlock1(torch.nn.Module):
         )
         self.convs2.apply(init_weights)
 
-    def forward(self, x):
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
         for c1, c2 in zip(self.convs1, self.convs2, strict=False):
             xt = F.leaky_relu(x, LRELU_SLOPE)
             xt = c1(xt)
@@ -124,7 +131,12 @@ class ResBlock1(torch.nn.Module):
 
 
 class ResBlock2(torch.nn.Module):
-    def __init__(self, channels, kernel_size=3, dilation=(1, 3)) -> None:
+    def __init__(
+        self,
+        channels: int,
+        kernel_size: int = 3,
+        dilation: tuple[int, int] | list[int] = (1, 3),
+    ) -> None:
         super().__init__()
         self.convs = nn.ModuleList(
             [
@@ -152,7 +164,7 @@ class ResBlock2(torch.nn.Module):
         )
         self.convs.apply(init_weights)
 
-    def forward(self, x):
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
         for c in self.convs:
             xt = F.leaky_relu(x, LRELU_SLOPE)
             xt = c(xt)
@@ -170,7 +182,7 @@ class ResBlock2(torch.nn.Module):
 class Conv1d1x1(Conv1d):
     """1x1 Conv1d with customized initialization."""
 
-    def __init__(self, in_channels, out_channels, bias) -> None:
+    def __init__(self, in_channels: int, out_channels: int, bias: bool) -> None:
         """Initialize 1x1 Conv1d module."""
         super().__init__(
             in_channels, out_channels, kernel_size=1, padding=0, dilation=1, bias=bias
@@ -180,24 +192,24 @@ class Conv1d1x1(Conv1d):
 class HnSincHifiGanGenerator(torch.nn.Module):
     def __init__(
         self,
-        cin_channels=67,
-        out_channels=1,
-        sample_rate=24000,
-        out_lf0_idx=60,
-        out_lf0_mean=5.953093881972361,
-        out_lf0_scale=0.23435173188961034,
-        out_vuv_idx=61,
-        out_vuv_mean=0.8027627522670242,
-        out_vuv_scale=0.39791295007789834,
-        vuv_threshold=0.3,
-        aux_context_window=0,
-        resblock="1",
-        resblock_kernel_sizes=None,
-        upsample_rates=None,
-        upsample_kernel_sizes=None,
-        upsample_initial_channel=512,
-        resblock_dilation_sizes=None,
-        drop_melf0vuv=True,
+        cin_channels: int = 67,
+        out_channels: int = 1,
+        sample_rate: int = 24000,
+        out_lf0_idx: int = 60,
+        out_lf0_mean: float = 5.953093881972361,
+        out_lf0_scale: float = 0.23435173188961034,
+        out_vuv_idx: int = 61,
+        out_vuv_mean: float = 0.8027627522670242,
+        out_vuv_scale: float = 0.39791295007789834,
+        vuv_threshold: float = 0.3,
+        aux_context_window: int = 0,
+        resblock: str = "1",
+        resblock_kernel_sizes: list[int] | None = None,
+        upsample_rates: list[int] | None = None,
+        upsample_kernel_sizes: list[int] | None = None,
+        upsample_initial_channel: int = 512,
+        resblock_dilation_sizes: list[list[int]] | None = None,
+        drop_melf0vuv: bool = True,
     ) -> None:
         if resblock_dilation_sizes is None:
             resblock_dilation_sizes = [[1, 3, 5], [1, 3, 5], [1, 3, 5]]
@@ -224,7 +236,7 @@ class HnSincHifiGanGenerator(torch.nn.Module):
 
         self.harmonic_num = 8
         # Upsampling for F0: don't smooth up-sampled F0
-        self.f0_upsamp = torch.nn.Upsample(scale_factor=np.prod(upsample_rates))
+        self.f0_upsamp = torch.nn.Upsample(scale_factor=int(np.prod(upsample_rates)))
         self.m_source = SourceModuleHnNSF(
             sampling_rate=sample_rate, harmonic_num=self.harmonic_num
         )
@@ -232,7 +244,7 @@ class HnSincHifiGanGenerator(torch.nn.Module):
         self.conv_pre = weight_norm(
             Conv1d(cin_channels, upsample_initial_channel, 7, 1, padding=3)
         )
-        resblock = ResBlock1 if resblock == "1" else ResBlock2
+        resblock_cls = ResBlock1 if resblock == "1" else ResBlock2
 
         self.ups = nn.ModuleList()
         for i, (u, k) in enumerate(
@@ -245,7 +257,7 @@ class HnSincHifiGanGenerator(torch.nn.Module):
                 )
             )
             if i + 1 < len(upsample_rates):
-                stride_f0 = np.prod(upsample_rates[i + 1 :])
+                stride_f0 = int(np.prod(upsample_rates[i + 1 :]))
                 self.noise_convs.append(
                     Conv1d(
                         1,
@@ -264,13 +276,13 @@ class HnSincHifiGanGenerator(torch.nn.Module):
             for _j, (k, d) in enumerate(
                 zip(resblock_kernel_sizes, resblock_dilation_sizes, strict=False)
             ):
-                self.resblocks.append(resblock(ch, k, d))
+                self.resblocks.append(resblock_cls(ch, k, d))
 
         self.conv_post = weight_norm(Conv1d(ch, out_channels, 7, 1, padding=3))
         self.ups.apply(init_weights)
         self.conv_post.apply(init_weights)
 
-    def forward(self, x, f0=None):
+    def forward(self, x: torch.Tensor, f0: torch.Tensor | None = None) -> torch.Tensor:
         # (B, C, T) -> (B, T, C)
         x = x.transpose(1, 2)
         if f0 is not None:
@@ -310,7 +322,7 @@ class HnSincHifiGanGenerator(torch.nn.Module):
             x = self.ups[i](x)
             x_source = self.noise_convs[i](har_source)
             x = x + x_source
-            xs = 0
+            xs: Any = 0
             for j in range(self.num_kernels):
                 if xs is None:
                     xs = self.resblocks[i * self.num_kernels + j](x)
@@ -323,7 +335,12 @@ class HnSincHifiGanGenerator(torch.nn.Module):
 
         return x
 
-    def inference(self, c=None, x=None, normalize_before=False):
+    def inference(
+        self,
+        c: torch.Tensor | np.ndarray | None = None,
+        x: torch.Tensor | None = None,
+        normalize_before: bool = False,
+    ) -> torch.Tensor:
         if not isinstance(c, torch.Tensor):
             c = torch.tensor(c, dtype=torch.float).to(next(self.parameters()).device)
         if normalize_before:
@@ -338,6 +355,6 @@ class HnSincHifiGanGenerator(torch.nn.Module):
         for conv in self.ups:
             remove_parametrizations(conv, tensor_name)
         for block in self.resblocks:
-            block.remove_parametrizations(tensor_name)
+            cast("ResBlock1 | ResBlock2", block).remove_parametrizations(tensor_name)
         remove_parametrizations(self.conv_pre, tensor_name)
         remove_parametrizations(self.conv_post, tensor_name)

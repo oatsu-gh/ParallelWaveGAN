@@ -3,13 +3,21 @@
 
 """STFT-based Loss modules."""
 
+from typing import Any, cast
+
 import torch
 import torch.nn.functional as F
 
 is_pytorch_17plus = torch.__version__ >= "1.7"
 
 
-def stft(x, fft_size, hop_size, win_length, window):
+def stft(
+    x: torch.Tensor,
+    fft_size: int,
+    hop_size: int,
+    win_length: int,
+    window: torch.Tensor,
+) -> torch.Tensor:
     """Perform STFT and convert to magnitude spectrogram.
 
     Args:
@@ -17,7 +25,7 @@ def stft(x, fft_size, hop_size, win_length, window):
         fft_size (int): FFT size.
         hop_size (int): Hop size.
         win_length (int): Window length.
-        window (str): Window function type.
+        window (Tensor): Window function.
 
     Returns:
         Tensor: Magnitude spectrogram (B, #frames, fft_size // 2 + 1).
@@ -43,7 +51,7 @@ class SpectralConvergenceLoss(torch.nn.Module):
         """Initilize spectral convergence loss module."""
         super().__init__()
 
-    def forward(self, x_mag, y_mag):
+    def forward(self, x_mag: torch.Tensor, y_mag: torch.Tensor) -> torch.Tensor:
         """Calculate forward propagation.
 
         Args:
@@ -64,7 +72,7 @@ class LogSTFTMagnitudeLoss(torch.nn.Module):
         """Initilize los STFT magnitude loss module."""
         super().__init__()
 
-    def forward(self, x_mag, y_mag):
+    def forward(self, x_mag: torch.Tensor, y_mag: torch.Tensor) -> torch.Tensor:
         """Calculate forward propagation.
 
         Args:
@@ -82,7 +90,11 @@ class STFTLoss(torch.nn.Module):
     """STFT loss module."""
 
     def __init__(
-        self, fft_size=1024, shift_size=120, win_length=600, window="hann_window"
+        self,
+        fft_size: int = 1024,
+        shift_size: int = 120,
+        win_length: int = 600,
+        window: str = "hann_window",
     ) -> None:
         """Initialize STFT loss module."""
         super().__init__()
@@ -94,7 +106,9 @@ class STFTLoss(torch.nn.Module):
         # NOTE(kan-bayashi): Use register_buffer to fix #223
         self.register_buffer("window", getattr(torch, window)(win_length))
 
-    def forward(self, x, y):
+    def forward(
+        self, x: torch.Tensor, y: torch.Tensor
+    ) -> tuple[torch.Tensor, torch.Tensor]:
         """Calculate forward propagation.
 
         Args:
@@ -106,8 +120,9 @@ class STFTLoss(torch.nn.Module):
             Tensor: Log STFT magnitude loss value.
 
         """
-        x_mag = stft(x, self.fft_size, self.shift_size, self.win_length, self.window)
-        y_mag = stft(y, self.fft_size, self.shift_size, self.win_length, self.window)
+        window = cast("torch.Tensor", self.window)
+        x_mag = stft(x, self.fft_size, self.shift_size, self.win_length, window)
+        y_mag = stft(y, self.fft_size, self.shift_size, self.win_length, window)
         sc_loss = self.spectral_convergence_loss(x_mag, y_mag)
         mag_loss = self.log_stft_magnitude_loss(x_mag, y_mag)
 
@@ -119,10 +134,10 @@ class MultiResolutionSTFTLoss(torch.nn.Module):
 
     def __init__(
         self,
-        fft_sizes=None,
-        hop_sizes=None,
-        win_lengths=None,
-        window="hann_window",
+        fft_sizes: list[int] | None = None,
+        hop_sizes: list[int] | None = None,
+        win_lengths: list[int] | None = None,
+        window: str = "hann_window",
     ) -> None:
         """Initialize Multi resolution STFT loss module.
 
@@ -145,7 +160,9 @@ class MultiResolutionSTFTLoss(torch.nn.Module):
         for fs, ss, wl in zip(fft_sizes, hop_sizes, win_lengths, strict=False):
             self.stft_losses += [STFTLoss(fs, ss, wl, window)]
 
-    def forward(self, x, y):
+    def forward(
+        self, x: torch.Tensor, y: torch.Tensor
+    ) -> tuple[torch.Tensor, torch.Tensor]:
         """Calculate forward propagation.
 
         Args:
@@ -160,8 +177,8 @@ class MultiResolutionSTFTLoss(torch.nn.Module):
         if len(x.shape) == 3:
             x = x.view(-1, x.size(2))  # (B, C, T) -> (B x C, T)
             y = y.view(-1, y.size(2))  # (B, C, T) -> (B x C, T)
-        sc_loss = 0.0
-        mag_loss = 0.0
+        sc_loss: Any = 0.0
+        mag_loss: Any = 0.0
         for f in self.stft_losses:
             sc_l, mag_l = f(x, y)
             sc_loss += sc_l

@@ -121,19 +121,21 @@ def main() -> None:
     for mel in tqdm(dataset):
         scaler.partial_fit(mel)
 
+    mean = np.asarray(scaler.mean_)
+    scale = np.asarray(scaler.scale_)
     if config["format"] == "hdf5":
         write_hdf5(
             os.path.join(args.dumpdir, "stats.h5"),
             "mean",
-            scaler.mean_.astype(np.float32),
+            mean.astype(np.float32),
         )
         write_hdf5(
             os.path.join(args.dumpdir, "stats.h5"),
             "scale",
-            scaler.scale_.astype(np.float32),
+            scale.astype(np.float32),
         )
     else:
-        stats = np.stack([scaler.mean_, scaler.scale_], axis=0)
+        stats = np.stack([mean, scale], axis=0)
         np.save(
             os.path.join(args.dumpdir, "stats.npy"),
             stats.astype(np.float32),

@@ -4,6 +4,7 @@
 """Dataset modules based on kaldi-style scp files."""
 
 import logging
+from collections.abc import Mapping
 from multiprocessing import Manager
 
 import kaldiio
@@ -13,7 +14,9 @@ from torch.utils.data import Dataset
 from parallel_wavegan.utils import HDF5ScpLoader, NpyScpLoader
 
 
-def _get_feats_scp_loader(feats_scp):
+def _get_feats_scp_loader(
+    feats_scp: str,
+) -> Mapping | HDF5ScpLoader | NpyScpLoader:
     # read the first line of feats.scp file
     with open(feats_scp) as f:
         _key, value = f.readlines()[0].replace("\n", "").split()
@@ -45,14 +48,14 @@ class AudioMelSCPDataset(Dataset):
 
     def __init__(
         self,
-        wav_scp,
-        feats_scp,
-        segments=None,
-        audio_length_threshold=None,
-        mel_length_threshold=None,
-        return_utt_id=False,
-        return_sampling_rate=False,
-        allow_cache=False,
+        wav_scp: str,
+        feats_scp: str,
+        segments: str | None = None,
+        audio_length_threshold: int | None = None,
+        mel_length_threshold: int | None = None,
+        return_utt_id: bool = False,
+        return_sampling_rate: bool = False,
+        allow_cache: bool = False,
     ) -> None:
         """Initialize dataset.
 
@@ -122,11 +125,11 @@ class AudioMelSCPDataset(Dataset):
             self.caches = self.manager.list()
             self.caches += [() for _ in range(len(self.utt_ids))]
 
-    def __getitem__(self, idx):
-        """Get specified idx items.
+    def __getitem__(self, index: int) -> tuple | np.ndarray:
+        """Get specified index items.
 
         Args:
-            idx (int): Index of the item.
+            index (int): Index of the item.
 
         Returns:
             str: Utterance id (only in return_utt_id = True).
@@ -134,10 +137,10 @@ class AudioMelSCPDataset(Dataset):
             ndarray: Feature (T', C).
 
         """
-        if self.allow_cache and len(self.caches[idx]) != 0:
-            return self.caches[idx]
+        if self.allow_cache and len(self.caches[index]) != 0:
+            return self.caches[index]
 
-        utt_id = self.utt_ids[idx]
+        utt_id = self.utt_ids[index]
         fs, audio = self.audio_loader[utt_id]
         mel = self.mel_loader[utt_id]
 
@@ -151,7 +154,7 @@ class AudioMelSCPDataset(Dataset):
         items = (utt_id, audio, mel) if self.return_utt_id else (audio, mel)
 
         if self.allow_cache:
-            self.caches[idx] = items
+            self.caches[index] = items
 
         return items
 
@@ -170,12 +173,12 @@ class AudioSCPDataset(Dataset):
 
     def __init__(
         self,
-        wav_scp,
-        segments=None,
-        audio_length_threshold=None,
-        return_utt_id=False,
-        return_sampling_rate=False,
-        allow_cache=False,
+        wav_scp: str,
+        segments: str | None = None,
+        audio_length_threshold: int | None = None,
+        return_utt_id: bool = False,
+        return_sampling_rate: bool = False,
+        allow_cache: bool = False,
     ) -> None:
         """Initialize dataset.
 
@@ -219,21 +222,21 @@ class AudioSCPDataset(Dataset):
             self.caches = self.manager.list()
             self.caches += [() for _ in range(len(self.utt_ids))]
 
-    def __getitem__(self, idx):
-        """Get specified idx items.
+    def __getitem__(self, index: int) -> tuple | np.ndarray:
+        """Get specified index items.
 
         Args:
-            idx (int): Index of the item.
+            index (int): Index of the item.
 
         Returns:
             str: Utterance id (only in return_utt_id = True).
             ndarray or tuple: Audio signal (T,) or (w/ sampling rate if return_sampling_rate = True).
 
         """
-        if self.allow_cache and len(self.caches[idx]) != 0:
-            return self.caches[idx]
+        if self.allow_cache and len(self.caches[index]) != 0:
+            return self.caches[index]
 
-        utt_id = self.utt_ids[idx]
+        utt_id = self.utt_ids[index]
         fs, audio = self.audio_loader[utt_id]
 
         # normalize audio signal to be [-1, 1]
@@ -246,7 +249,7 @@ class AudioSCPDataset(Dataset):
         items = (utt_id, audio) if self.return_utt_id else audio
 
         if self.allow_cache:
-            self.caches[idx] = items
+            self.caches[index] = items
 
         return items
 
@@ -265,10 +268,10 @@ class MelSCPDataset(Dataset):
 
     def __init__(
         self,
-        feats_scp,
-        mel_length_threshold=None,
-        return_utt_id=False,
-        allow_cache=False,
+        feats_scp: str,
+        mel_length_threshold: int | None = None,
+        return_utt_id: bool = False,
+        allow_cache: bool = False,
     ) -> None:
         """Initialize dataset.
 
@@ -309,27 +312,27 @@ class MelSCPDataset(Dataset):
             self.caches = self.manager.list()
             self.caches += [() for _ in range(len(self.utt_ids))]
 
-    def __getitem__(self, idx):
-        """Get specified idx items.
+    def __getitem__(self, index: int) -> tuple | np.ndarray:
+        """Get specified index items.
 
         Args:
-            idx (int): Index of the item.
+            index (int): Index of the item.
 
         Returns:
             str: Utterance id (only in return_utt_id = True).
             ndarray: Feature (T', C).
 
         """
-        if self.allow_cache and len(self.caches[idx]) != 0:
-            return self.caches[idx]
+        if self.allow_cache and len(self.caches[index]) != 0:
+            return self.caches[index]
 
-        utt_id = self.utt_ids[idx]
+        utt_id = self.utt_ids[index]
         mel = self.mel_loader[utt_id]
 
         items = (utt_id, mel) if self.return_utt_id else mel
 
         if self.allow_cache:
-            self.caches[idx] = items
+            self.caches[index] = items
 
         return items
 

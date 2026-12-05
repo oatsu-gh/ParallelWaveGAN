@@ -7,6 +7,7 @@ References:
 """
 
 import math
+from typing import Any
 
 import torch
 import torch.nn.functional as F
@@ -17,7 +18,7 @@ from parallel_wavegan.layers.causal_conv import CausalConv1d
 class Conv1d(torch.nn.Conv1d):
     """Conv1d module with customized initialization."""
 
-    def __init__(self, *args, **kwargs) -> None:
+    def __init__(self, *args: Any, **kwargs: Any) -> None:  # noqa: ANN401  # torch の Conv へそのまま転送
         """Initialize Conv1d module."""
         super().__init__(*args, **kwargs)
 
@@ -31,7 +32,7 @@ class Conv1d(torch.nn.Conv1d):
 class Conv1d1x1(Conv1d):
     """1x1 Conv1d with customized initialization."""
 
-    def __init__(self, in_channels, out_channels, bias) -> None:
+    def __init__(self, in_channels: int, out_channels: int, bias: bool) -> None:
         """Initialize 1x1 Conv1d module."""
         super().__init__(
             in_channels, out_channels, kernel_size=1, padding=0, dilation=1, bias=bias
@@ -43,15 +44,15 @@ class WaveNetResidualBlock(torch.nn.Module):
 
     def __init__(
         self,
-        kernel_size=3,
-        residual_channels=64,
-        gate_channels=128,
-        skip_channels=64,
-        aux_channels=80,
-        dropout=0.0,
-        dilation=1,
-        bias=True,
-        use_causal_conv=False,
+        kernel_size: int = 3,
+        residual_channels: int = 64,
+        gate_channels: int = 128,
+        skip_channels: int = 64,
+        aux_channels: int = 80,
+        dropout: float = 0.0,
+        dilation: int = 1,
+        bias: bool = True,
+        use_causal_conv: bool = False,
     ) -> None:
         """Initialize WaveNetResidualBlock module.
 
@@ -97,7 +98,9 @@ class WaveNetResidualBlock(torch.nn.Module):
         self.conv1x1_out = Conv1d1x1(gate_out_channels, residual_channels, bias=bias)
         self.conv1x1_skip = Conv1d1x1(gate_out_channels, skip_channels, bias=bias)
 
-    def forward(self, x, c):
+    def forward(
+        self, x: torch.Tensor, c: torch.Tensor | None
+    ) -> tuple[torch.Tensor, torch.Tensor]:
         """Calculate forward propagation.
 
         Args:
@@ -143,14 +146,14 @@ class HiFiGANResidualBlock(torch.nn.Module):
 
     def __init__(
         self,
-        kernel_size=3,
-        channels=512,
-        dilations=(1, 3, 5),
-        bias=True,
-        use_additional_convs=True,
-        nonlinear_activation="LeakyReLU",
-        nonlinear_activation_params=None,
-        use_causal_conv=False,
+        kernel_size: int = 3,
+        channels: int = 512,
+        dilations: tuple[int, ...] | list[int] = (1, 3, 5),
+        bias: bool = True,
+        use_additional_convs: bool = True,
+        nonlinear_activation: str = "LeakyReLU",
+        nonlinear_activation_params: dict[str, Any] | None = None,
+        use_causal_conv: bool = False,
     ) -> None:
         """Initialize HiFiGANResidualBlock module.
 
@@ -240,7 +243,7 @@ class HiFiGANResidualBlock(torch.nn.Module):
                         ),
                     ]
 
-    def forward(self, x):
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
         """Calculate forward propagation.
 
         Args:

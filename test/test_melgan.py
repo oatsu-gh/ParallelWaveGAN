@@ -4,6 +4,7 @@
 #  MIT License (https://opensource.org/licenses/MIT)
 
 import logging
+from typing import Any
 
 import numpy as np
 import pytest
@@ -34,8 +35,8 @@ logging.basicConfig(
 )
 
 
-def make_melgan_generator_args(**kwargs):
-    defaults = dict(
+def make_melgan_generator_args(**kwargs: object) -> dict[str, Any]:
+    defaults: dict[str, Any] = dict(
         in_channels=80,
         out_channels=1,
         kernel_size=7,
@@ -56,8 +57,8 @@ def make_melgan_generator_args(**kwargs):
     return defaults
 
 
-def make_melgan_discriminator_args(**kwargs):
-    defaults = dict(
+def make_melgan_discriminator_args(**kwargs: object) -> dict[str, Any]:
+    defaults: dict[str, Any] = dict(
         in_channels=1,
         out_channels=1,
         scales=3,
@@ -103,7 +104,9 @@ def make_melgan_discriminator_args(**kwargs):
         ({"use_causal_conv": True}, {}, {}),
     ],
 )
-def test_melgan_trainable(dict_g, dict_d, dict_loss) -> None:
+def test_melgan_trainable(
+    dict_g: dict[str, Any], dict_d: dict[str, Any], dict_loss: dict[str, Any]
+) -> None:
     # setup
     batch_size = 4
     batch_length = 4096
@@ -164,7 +167,7 @@ def test_melgan_trainable(dict_g, dict_d, dict_loss) -> None:
     ],
 )
 def test_melgan_trainable_with_residual_discriminator(
-    dict_g, dict_d, dict_loss
+    dict_g: dict[str, Any], dict_d: dict[str, Any], dict_loss: dict[str, Any]
 ) -> None:
     # setup
     batch_size = 4
@@ -219,7 +222,9 @@ def test_melgan_trainable_with_residual_discriminator(
         ({}, {"nonlinear_activation": "ReLU", "nonlinear_activation_params": {}}, {}),
     ],
 )
-def test_melgan_trainable_with_melgan_discriminator(dict_g, dict_d, dict_loss) -> None:
+def test_melgan_trainable_with_melgan_discriminator(
+    dict_g: dict[str, Any], dict_d: dict[str, Any], dict_loss: dict[str, Any]
+) -> None:
     # setup
     batch_size = 4
     batch_length = 4096
@@ -273,7 +278,7 @@ def test_melgan_trainable_with_melgan_discriminator(dict_g, dict_d, dict_loss) -
         ({"use_causal_conv": True, "upsample_scales": [4, 5, 4, 3]}),
     ],
 )
-def test_causal_melgan(dict_g) -> None:
+def test_causal_melgan(dict_g: dict[str, Any]) -> None:
     batch_size = 4
     batch_length = 4096
     args_g = make_melgan_generator_args(**dict_g)
