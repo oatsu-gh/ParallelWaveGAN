@@ -3,6 +3,7 @@
 """Setup Parallel WaveGAN libarary."""
 
 import os
+from pathlib import Path
 
 from setuptools import find_packages, setup
 
@@ -61,7 +62,7 @@ setup(
     author="Tomoki Hayashi",
     author_email="hayashi.tomoki@g.sp.m.is.nagoya-u.ac.jp",
     description="Parallel WaveGAN implementation",
-    long_description=open(os.path.join(dirname, "README.md"), encoding="utf-8").read(),
+    long_description=Path(dirname, "README.md").read_text(encoding="utf-8"),
     long_description_content_type="text/markdown",
     license="MIT License",
     packages=find_packages(include=["parallel_wavegan*"]),

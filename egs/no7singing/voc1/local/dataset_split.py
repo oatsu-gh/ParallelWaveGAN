@@ -1,10 +1,7 @@
 #!/usr/bin/env python3
 import argparse
 import os
-import random
 import shutil
-import sys
-from shutil import copyfile
 
 UTT_PREFIX = "no7singing"
 DEV_LIST = ["13", "14", "26", "28", "39"]
@@ -42,12 +39,9 @@ def process_text_info(text):
     text_info = []
     for line in info.readlines():
         line = line.strip().split()
+        # no7singing timings to seconds
         label_info.append(
-            "{} {} {}".format(
-                float(line[0]) / 1e7,
-                float(line[1]) / 1e7,
-                line[2].strip(),  # no7singing timings to seconds
-            )
+            f"{float(line[0]) / 1e7} {float(line[1]) / 1e7} {line[2].strip()}"
         )
         text_info.append(line[2].strip())
     return " ".join(label_info), " ".join(text_info)

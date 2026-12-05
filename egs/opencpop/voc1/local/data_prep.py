@@ -1,9 +1,6 @@
 import argparse
 import os
 
-import librosa
-import numpy as np
-
 
 def process_utterance(
     wavscp, utt2spk, audio_dir, wav_dumpdir, segment, tgt_sr=24000

@@ -37,7 +37,7 @@ class GeneratorAdversarialLoss(torch.nn.Module):
         """
         if isinstance(outputs, (tuple, list)):
             adv_loss = 0.0
-            for i, outputs_ in enumerate(outputs):
+            for i, outputs_ in enumerate(outputs):  # noqa: B007 (used after the loop)
                 if isinstance(outputs_, (tuple, list)):
                     # NOTE(kan-bayashi): case including feature maps
                     outputs_ = outputs_[-1]
@@ -92,7 +92,7 @@ class DiscriminatorAdversarialLoss(torch.nn.Module):
         if isinstance(outputs, (tuple, list)):
             real_loss = 0.0
             fake_loss = 0.0
-            for i, (outputs_hat_, outputs_) in enumerate(
+            for i, (outputs_hat_, outputs_) in enumerate(  # noqa: B007 (used after the loop)
                 zip(outputs_hat, outputs, strict=False)
             ):
                 if isinstance(outputs_hat_, (tuple, list)):

@@ -36,12 +36,12 @@ class FeatureMatchLoss(torch.nn.Module):
 
         """
         feat_match_loss = 0.0
-        for i, (feats_hat_, feats_) in enumerate(zip(feats_hat, feats, strict=False)):
+        for i, (feats_hat_, feats_) in enumerate(zip(feats_hat, feats, strict=False)):  # noqa: B007 (used after the loop)
             feat_match_loss_ = 0.0
             if not self.include_final_outputs:
                 feats_hat_ = feats_hat_[:-1]
                 feats_ = feats_[:-1]
-            for j, (feat_hat_, feat_) in enumerate(
+            for j, (feat_hat_, feat_) in enumerate(  # noqa: B007 (used after the loop)
                 zip(feats_hat_, feats_, strict=False)
             ):
                 feat_match_loss_ += F.l1_loss(feat_hat_, feat_.detach())

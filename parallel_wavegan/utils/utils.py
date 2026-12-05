@@ -68,12 +68,15 @@ def find_files(root_dir, query="*.wav", include_root_dir=True):
         list: List of found filenames.
 
     """
-    files = []
-    for root, _dirnames, filenames in os.walk(root_dir, followlinks=True):
-        for filename in fnmatch.filter(filenames, query):
-            files.append(os.path.join(root, filename))
+    files = [
+        os.path.join(root, filename)
+        for root, _dirnames, filenames in os.walk(root_dir, followlinks=True)
+        for filename in fnmatch.filter(filenames, query)
+    ]
     if not include_root_dir:
-        files = [file_.replace(root_dir + "/", "") for file_ in files]
+        # os.path.join instead of "/" for Windows path separators
+        prefix = os.path.join(root_dir, "")
+        files = [file_.replace(prefix, "") for file_ in files]
 
     return files
 

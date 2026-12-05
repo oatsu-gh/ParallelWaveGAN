@@ -1,6 +1,8 @@
 [tool.ruff]
 extend = "~/.config/ruff/ruff.toml"
 line-length = 88
+# notebooks are examples (TensorFlow conversion etc.), not maintained code
+extend-exclude = ["notebooks"]
 
 [tool.ruff.lint]
 # docstring rules are optional (same as nnsvs)

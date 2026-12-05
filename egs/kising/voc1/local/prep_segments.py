@@ -1,8 +1,6 @@
 #!/usr/bin/env python3
 import argparse
-import math
 import os
-import sys
 
 
 class LabelInfo:
@@ -47,10 +45,9 @@ def make_segment(file_id, labels):
     segment = SegInfo()
     running_end = 0
     for label in labels:
-        if float(running_end) + 1 < float(label.start):
-            if len(segment.segs) > 0:
-                segments.append(segment.segs)
-                segment = SegInfo()
+        if float(running_end) + 1 < float(label.start) and len(segment.segs) > 0:
+            segments.append(segment.segs)
+            segment = SegInfo()
         segment.add(label.start, label.end, label.label_id)
         running_end = label.end
 
@@ -88,11 +85,10 @@ if __name__ == "__main__":
         recording_id = wavline[0]
         path = " ".join(wavline[1:])
         phn_info = label_line.strip().split()[1:]
-        temp_info = []
-        for i in range(len(phn_info) // 3):
-            temp_info.append(
-                LabelInfo(phn_info[i * 3], phn_info[i * 3 + 1], phn_info[i * 3 + 2])
-            )
+        temp_info = [
+            LabelInfo(phn_info[i * 3], phn_info[i * 3 + 1], phn_info[i * 3 + 2])
+            for i in range(len(phn_info) // 3)
+        ]
         segments.append(make_segment(recording_id, temp_info))
 
     for file in segments:

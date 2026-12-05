@@ -158,7 +158,7 @@ def main() -> None:
     # start generation
     total_rtf = 0.0
     with torch.no_grad(), tqdm(dataset, desc="[decode]") as pbar:
-        for idx, (utt_id, c) in enumerate(pbar, 1):
+        for idx, (utt_id, c) in enumerate(pbar, 1):  # noqa: B007 (used after the loop)
             # generate
             c = torch.tensor(c, dtype=torch.float).to(device)
             start = time.time()

@@ -52,7 +52,7 @@ class Trainer:
         optimizer,
         scheduler,
         config,
-        device=torch.device("cpu"),
+        device=torch.device("cpu"),  # noqa: B008 (immutable)
     ) -> None:
         """Initialize trainer.
 
@@ -311,7 +311,7 @@ class Trainer:
             if type(self.optimizer[key]).__module__.startswith("schedulefree."):
                 self.optimizer[key].train()
 
-        for train_steps_per_epoch, batch in enumerate(self.data_loader["train"], 1):
+        for train_steps_per_epoch, batch in enumerate(self.data_loader["train"], 1):  # noqa: B007 (used after the loop)
             # train one step
             self._train_step(batch)
 
@@ -779,7 +779,7 @@ def main() -> None:
 
     # suppress logging for distributed training
     if args.rank != 0:
-        sys.stdout = open(os.devnull, "w")
+        sys.stdout = open(os.devnull, "w")  # noqa: SIM115 (kept open until exit)
 
     # set logger
     if args.verbose > 1:
@@ -1058,10 +1058,10 @@ def main() -> None:
         # wrap model for distributed training
         try:
             from apex.parallel import DistributedDataParallel
-        except ImportError:
+        except ImportError as e:
             raise ImportError(
                 "apex is not installed. please check https://github.com/NVIDIA/apex."
-            )
+            ) from e
         model["generator"] = DistributedDataParallel(model["generator"])
         model["discriminator"] = DistributedDataParallel(model["discriminator"])
 

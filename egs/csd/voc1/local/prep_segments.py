@@ -2,7 +2,6 @@
 import argparse
 import math
 import os
-import sys
 
 
 class LabelInfo:
@@ -118,11 +117,10 @@ if __name__ == "__main__":
         recording_id = wavline[0]
         path = " ".join(wavline[1:])
         phn_info = label_line.strip().split()[1:]
-        temp_info = []
-        for i in range(len(phn_info) // 3):
-            temp_info.append(
-                LabelInfo(phn_info[i * 3], phn_info[i * 3 + 1], phn_info[i * 3 + 2])
-            )
+        temp_info = [
+            LabelInfo(phn_info[i * 3], phn_info[i * 3 + 1], phn_info[i * 3 + 2])
+            for i in range(len(phn_info) // 3)
+        ]
         segments.append(
             make_segment(recording_id, temp_info, args.threshold, args.silence)
         )

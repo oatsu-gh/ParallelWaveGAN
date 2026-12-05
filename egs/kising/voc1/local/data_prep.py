@@ -1,9 +1,6 @@
 import argparse
 import os
 
-import librosa
-import numpy as np
-
 UTT_PREFIX = "kising"
 DEV_LIST = ["435_all.wav"]
 TEST_LIST = ["434_all.wav"]

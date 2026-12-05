@@ -117,10 +117,10 @@ class ResBlock1(torch.nn.Module):
         self.remove_parametrizations("weight")
 
     def remove_parametrizations(self, tensor_name: str) -> None:
-        for l in self.convs1:
-            remove_parametrizations(l, tensor_name)
-        for l in self.convs2:
-            remove_parametrizations(l, tensor_name)
+        for conv in self.convs1:
+            remove_parametrizations(conv, tensor_name)
+        for conv in self.convs2:
+            remove_parametrizations(conv, tensor_name)
 
 
 class ResBlock2(torch.nn.Module):
@@ -163,8 +163,8 @@ class ResBlock2(torch.nn.Module):
         self.remove_parametrizations("weight")
 
     def remove_parametrizations(self, tensor_name: str) -> None:
-        for l in self.convs:
-            remove_parametrizations(l, tensor_name)
+        for conv in self.convs:
+            remove_parametrizations(conv, tensor_name)
 
 
 class Conv1d1x1(Conv1d):
@@ -335,9 +335,9 @@ class HnSincHifiGanGenerator(torch.nn.Module):
         self.remove_parametrizations("weight")
 
     def remove_parametrizations(self, tensor_name: str) -> None:
-        for l in self.ups:
-            remove_parametrizations(l, tensor_name)
-        for l in self.resblocks:
-            l.remove_parametrizations(tensor_name)
+        for conv in self.ups:
+            remove_parametrizations(conv, tensor_name)
+        for block in self.resblocks:
+            block.remove_parametrizations(tensor_name)
         remove_parametrizations(self.conv_pre, tensor_name)
         remove_parametrizations(self.conv_post, tensor_name)
