@@ -36,18 +36,22 @@ def test_conv_initialization():
     )
     kernel_size = (10, 10)
     conv2d = Conv2d(10, 10, kernel_size, bias=True)
-    np.testing.assert_array_equal(
+    # NOTE: float32 weight vs float64 expectation (NumPy 2 promotion rules)
+    np.testing.assert_allclose(
         conv2d.weight.data.numpy(),
         np.ones_like(conv2d.weight.data.numpy()) / np.prod(kernel_size),
+        rtol=1e-6,
     )
     np.testing.assert_array_equal(
         conv2d.bias.data.numpy(), np.zeros_like(conv2d.bias.data.numpy())
     )
     kernel_size = (1, 10)
     conv2d = Conv2d(10, 10, kernel_size, bias=True)
-    np.testing.assert_array_equal(
+    # NOTE: float32 weight vs float64 expectation (NumPy 2 promotion rules)
+    np.testing.assert_allclose(
         conv2d.weight.data.numpy(),
         np.ones_like(conv2d.weight.data.numpy()) / np.prod(kernel_size),
+        rtol=1e-6,
     )
     np.testing.assert_array_equal(
         conv2d.bias.data.numpy(), np.zeros_like(conv2d.bias.data.numpy())

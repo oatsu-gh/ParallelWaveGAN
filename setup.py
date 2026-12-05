@@ -4,17 +4,8 @@
 """Setup Parallel WaveGAN libarary."""
 
 import os
-import sys
 
-from distutils.version import LooseVersion
-from setuptools import find_packages
-from setuptools import setup
-
-if LooseVersion(sys.version) < LooseVersion("3.7"):
-    raise RuntimeError(
-        "parallel-wavegan requires Python>=3.7, "
-        "but your Python is {}".format(sys.version)
-    )
+from setuptools import find_packages, setup
 
 requirements = {
     "install": [
@@ -33,6 +24,7 @@ requirements = {
         "filelock",
         # https://github.com/kan-bayashi/ParallelWaveGAN/runs/6646851174?check_suite_focus=true#step:6:294
         "protobuf",
+        "packaging",
     ],
     "setup": [
         "numpy",
@@ -74,6 +66,7 @@ setup(
     long_description_content_type="text/markdown",
     license="MIT License",
     packages=find_packages(include=["parallel_wavegan*"]),
+    python_requires=">=3.7",
     install_requires=install_requires,
     setup_requires=setup_requires,
     tests_require=tests_require,

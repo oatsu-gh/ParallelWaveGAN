@@ -1,0 +1,10 @@
+[tool.ruff]
+extend = "~/.config/ruff/ruff.toml"
+line-length = 88
+
+[tool.ruff.lint]
+# docstring rules are optional (same as nnsvs)
+extend-ignore = ["D"]
+
+[tool.ruff.format]
+quote-style = "double"

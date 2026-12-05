@@ -12,13 +12,13 @@ import re
 import sys
 import tarfile
 
-from distutils.version import LooseVersion
 from filelock import FileLock
 
 import h5py
 import numpy as np
 import torch
 import yaml
+from packaging.version import Version
 
 PRETRAINED_MODEL_LIST = {
     "ljspeech_parallel_wavegan.v1": "1PdZv37JhAQH6AwNh31QlqruqrvjTBq7U",
@@ -349,7 +349,7 @@ def load_model(checkpoint, config=None, stats=None):
         from parallel_wavegan.layers import PQMF
 
         pqmf_params = {}
-        if LooseVersion(config.get("version", "0.1.0")) <= LooseVersion("0.4.2"):
+        if Version(config.get("version", "0.1.0")) <= Version("0.4.2"):
             # For compatibility, here we set default values in version <= 0.4.2
             pqmf_params.update(taps=62, cutoff_ratio=0.15, beta=9.0)
         model.pqmf = PQMF(

@@ -8,9 +8,8 @@
 import torch
 import torch.nn.functional as F
 
-from distutils.version import LooseVersion
 
-is_pytorch_17plus = LooseVersion(torch.__version__) >= LooseVersion("1.7")
+is_pytorch_17plus = torch.__version__ >= "1.7"
 
 
 def stft(x, fft_size, hop_size, win_length, window):

@@ -184,7 +184,7 @@ class TimeInvFIRFilter(Conv1dKeepLength):
 
 
 class TimeVarFIRFilter(torch_nn.Module):
-    """TimeVarFIRFilter
+    r"""TimeVarFIRFilter
     Given sequences of filter coefficients and a signal, do filtering
 
     Filter coefs: (batchsize=1, signal_length, filter_order = K)
@@ -202,7 +202,7 @@ class TimeVarFIRFilter(torch_nn.Module):
         super(TimeVarFIRFilter, self).__init__()
 
     def forward(self, signal, f_coef):
-        """
+        r"""
         Filter coefs: (batchsize=1, signal_length, filter_order = K)
         Signal:       (batchsize=1, signal_length, 1)
 
