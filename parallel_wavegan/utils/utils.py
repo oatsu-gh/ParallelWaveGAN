@@ -203,7 +203,7 @@ class HDF5ScpLoader:
 
         """
         self.default_hdf5_path = default_hdf5_path
-        with open(feats_scp) as f:
+        with open(feats_scp, encoding="utf-8") as f:
             lines = [line.replace("\n", "") for line in f.readlines()]
         self.data: dict[str, str] = {}
         for line in lines:
@@ -268,7 +268,7 @@ class NpyScpLoader:
             feats_scp (str): Kaldi-style feats.scp file with npy format.
 
         """
-        with open(feats_scp) as f:
+        with open(feats_scp, encoding="utf-8") as f:
             lines = [line.replace("\n", "") for line in f.readlines()]
         self.data: dict[str, str] = {}
         for line in lines:
@@ -321,7 +321,7 @@ def load_model(
     if config is None:
         dirname = os.path.dirname(checkpoint)
         config_path = os.path.join(dirname, "config.yml")
-        with open(config_path) as f:
+        with open(config_path, encoding="utf-8") as f:
             config = yaml.load(f, Loader=yaml.Loader)
 
     # lazy load for circular error

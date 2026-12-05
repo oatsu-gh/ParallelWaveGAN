@@ -101,8 +101,8 @@ class AudioMelDataset(Dataset):
         self.allow_cache = allow_cache
         if allow_cache:
             # NOTE(kan-bayashi): Manager is need to share memory in dataloader with num_workers > 0
-            self.manager = Manager()
-            self.caches = self.manager.list()
+            # Keep only the proxy: a Manager can't be pickled (forkserver / spawn workers)
+            self.caches = Manager().list()
             self.caches += [() for _ in range(len(audio_files))]
 
     def __getitem__(self, index: int) -> tuple | np.ndarray:
@@ -198,8 +198,8 @@ class AudioDataset(Dataset):
         self.allow_cache = allow_cache
         if allow_cache:
             # NOTE(kan-bayashi): Manager is need to share memory in dataloader with num_workers > 0
-            self.manager = Manager()
-            self.caches = self.manager.list()
+            # Keep only the proxy: a Manager can't be pickled (forkserver / spawn workers)
+            self.caches = Manager().list()
             self.caches += [() for _ in range(len(audio_files))]
 
     def __getitem__(self, index: int) -> tuple | np.ndarray:
@@ -293,8 +293,8 @@ class MelDataset(Dataset):
         self.allow_cache = allow_cache
         if allow_cache:
             # NOTE(kan-bayashi): Manager is need to share memory in dataloader with num_workers > 0
-            self.manager = Manager()
-            self.caches = self.manager.list()
+            # Keep only the proxy: a Manager can't be pickled (forkserver / spawn workers)
+            self.caches = Manager().list()
             self.caches += [() for _ in range(len(mel_files))]
 
     def __getitem__(self, index: int) -> tuple | np.ndarray:

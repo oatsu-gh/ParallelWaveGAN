@@ -10,6 +10,7 @@ import logging
 import os
 import sys
 from collections import defaultdict
+from functools import partial
 from typing import Any
 
 import matplotlib
@@ -843,8 +844,9 @@ def main() -> None:
     if args.train_wav_scp is None or args.dev_wav_scp is None:
         if config["format"] == "hdf5":
             audio_query, mel_query = "*.h5", "*.h5"
-            audio_load_fn = lambda x: read_hdf5(x, "wave")  # NOQA
-            mel_load_fn = lambda x: read_hdf5(x, "feats")  # NOQA
+            # partial instead of lambda: picklable for forkserver / spawn workers
+            audio_load_fn = partial(read_hdf5, hdf5_path="wave")
+            mel_load_fn = partial(read_hdf5, hdf5_path="feats")
         elif config["format"] == "npy":
             audio_query, mel_query = "*-wave.npy", "*-feats.npy"
             audio_load_fn = np.load

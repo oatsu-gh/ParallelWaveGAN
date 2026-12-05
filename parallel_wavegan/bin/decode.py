@@ -113,7 +113,7 @@ def main() -> None:
     if args.config is None:
         dirname = os.path.dirname(args.checkpoint)
         args.config = os.path.join(dirname, "config.yml")
-    with open(args.config) as f:
+    with open(args.config, encoding="utf-8") as f:
         config = yaml.load(f, Loader=yaml.Loader)
     config.update(vars(args))
 

@@ -18,7 +18,7 @@ def _get_feats_scp_loader(
     feats_scp: str,
 ) -> Mapping | HDF5ScpLoader | NpyScpLoader:
     # read the first line of feats.scp file
-    with open(feats_scp) as f:
+    with open(feats_scp, encoding="utf-8") as f:
         _key, value = f.readlines()[0].replace("\n", "").split()
 
     # check scp type
@@ -121,8 +121,8 @@ class AudioMelSCPDataset(Dataset):
 
         if allow_cache:
             # NOTE(kan-bayashi): Manager is need to share memory in dataloader with num_workers > 0
-            self.manager = Manager()
-            self.caches = self.manager.list()
+            # Keep only the proxy: a Manager can't be pickled (forkserver / spawn workers)
+            self.caches = Manager().list()
             self.caches += [() for _ in range(len(self.utt_ids))]
 
     def __getitem__(self, index: int) -> tuple | np.ndarray:
@@ -218,8 +218,8 @@ class AudioSCPDataset(Dataset):
 
         if allow_cache:
             # NOTE(kan-bayashi): Manager is need to share memory in dataloader with num_workers > 0
-            self.manager = Manager()
-            self.caches = self.manager.list()
+            # Keep only the proxy: a Manager can't be pickled (forkserver / spawn workers)
+            self.caches = Manager().list()
             self.caches += [() for _ in range(len(self.utt_ids))]
 
     def __getitem__(self, index: int) -> tuple | np.ndarray:
@@ -308,8 +308,8 @@ class MelSCPDataset(Dataset):
 
         if allow_cache:
             # NOTE(kan-bayashi): Manager is need to share memory in dataloader with num_workers > 0
-            self.manager = Manager()
-            self.caches = self.manager.list()
+            # Keep only the proxy: a Manager can't be pickled (forkserver / spawn workers)
+            self.caches = Manager().list()
             self.caches += [() for _ in range(len(self.utt_ids))]
 
     def __getitem__(self, index: int) -> tuple | np.ndarray:

@@ -155,7 +155,7 @@ def main() -> None:
         logging.warning("Skip DEBUG/INFO messages")
 
     # load config
-    with open(args.config) as f:
+    with open(args.config, encoding="utf-8") as f:
         config = yaml.load(f, Loader=yaml.Loader)
     config.update(vars(args))
 
