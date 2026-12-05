@@ -81,7 +81,7 @@ def make_style_melgan_discriminator_args(**kwargs):
         {"repeats": 4},
     ],
 )
-def test_style_melgan_discriminator(dict_d):
+def test_style_melgan_discriminator(dict_d) -> None:
     batch_size = 4
     batch_length = 2**14
     args_d = make_style_melgan_discriminator_args(**dict_d)
@@ -99,7 +99,7 @@ def test_style_melgan_discriminator(dict_d):
         {"noise_upsample_scales": [4, 4, 4]},
     ],
 )
-def test_style_melgan_generator(dict_g):
+def test_style_melgan_generator(dict_g) -> None:
     args_g = make_style_melgan_generator_args(**dict_g)
     batch_size = 4
     batch_length = np.prod(args_g["noise_upsample_scales"]) * np.prod(
@@ -132,7 +132,7 @@ def test_style_melgan_generator(dict_g):
         ({"gated_function": "sigmoid"}, {}, {}, "mse"),
     ],
 )
-def test_style_melgan_trainable(dict_g, dict_d, dict_loss, loss_type):
+def test_style_melgan_trainable(dict_g, dict_d, dict_loss, loss_type) -> None:
     # setup
     args_g = make_style_melgan_generator_args(**dict_g)
     args_d = make_style_melgan_discriminator_args(**dict_d)

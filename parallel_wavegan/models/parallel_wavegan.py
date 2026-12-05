@@ -36,8 +36,8 @@ class ParallelWaveGANGenerator(torch.nn.Module):
         use_causal_conv=False,
         upsample_conditional_features=True,
         upsample_net="ConvInUpsampleNetwork",
-        upsample_params={"upsample_scales": [4, 4, 4, 4]},
-    ):
+        upsample_params=None,
+    ) -> None:
         """Initialize Parallel WaveGAN Generator module.
 
         Args:
@@ -61,6 +61,8 @@ class ParallelWaveGANGenerator(torch.nn.Module):
             upsample_params (dict): Upsampling network parameters.
 
         """
+        if upsample_params is None:
+            upsample_params = {"upsample_scales": [4, 4, 4, 4]}
         super().__init__()
         self.in_channels = in_channels
         self.out_channels = out_channels
@@ -169,10 +171,10 @@ class ParallelWaveGANGenerator(torch.nn.Module):
 
         return x
 
-    def remove_weight_norm(self):
+    def remove_weight_norm(self) -> None:
         """Remove weight normalization module from all of the layers."""
 
-        def _remove_weight_norm(m):
+        def _remove_weight_norm(m) -> None:
             try:
                 logging.debug(f"Weight norm is removed from {m}.")
                 torch.nn.utils.remove_weight_norm(m)
@@ -181,11 +183,11 @@ class ParallelWaveGANGenerator(torch.nn.Module):
 
         self.apply(_remove_weight_norm)
 
-    def apply_weight_norm(self):
+    def apply_weight_norm(self) -> None:
         """Apply weight normalization module from all of the layers."""
 
-        def _apply_weight_norm(m):
-            if isinstance(m, torch.nn.Conv1d) or isinstance(m, torch.nn.Conv2d):
+        def _apply_weight_norm(m) -> None:
+            if isinstance(m, (torch.nn.Conv1d, torch.nn.Conv2d)):
                 torch.nn.utils.parametrizations.weight_norm(m)
                 logging.debug(f"Weight norm is applied to {m}.")
 
@@ -205,7 +207,7 @@ class ParallelWaveGANGenerator(torch.nn.Module):
             self.layers, self.stacks, self.kernel_size
         )
 
-    def register_stats(self, stats):
+    def register_stats(self, stats) -> None:
         """Register stats for de-normalization as buffer.
 
         Args:
@@ -270,10 +272,10 @@ class ParallelWaveGANDiscriminator(torch.nn.Module):
         conv_channels=64,
         dilation_factor=1,
         nonlinear_activation="LeakyReLU",
-        nonlinear_activation_params={"negative_slope": 0.2},
+        nonlinear_activation_params=None,
         bias=True,
         use_weight_norm=True,
-    ):
+    ) -> None:
         """Initialize Parallel WaveGAN Discriminator module.
 
         Args:
@@ -291,6 +293,8 @@ class ParallelWaveGANDiscriminator(torch.nn.Module):
                 If set to true, it will be applied to all of the conv layers.
 
         """
+        if nonlinear_activation_params is None:
+            nonlinear_activation_params = {"negative_slope": 0.2}
         super().__init__()
         assert (kernel_size - 1) % 2 == 0, "Not support even number kernel size."
         assert dilation_factor > 0, "Dilation factor must be > 0."
@@ -345,20 +349,20 @@ class ParallelWaveGANDiscriminator(torch.nn.Module):
             x = f(x)
         return x
 
-    def apply_weight_norm(self):
+    def apply_weight_norm(self) -> None:
         """Apply weight normalization module from all of the layers."""
 
-        def _apply_weight_norm(m):
-            if isinstance(m, torch.nn.Conv1d) or isinstance(m, torch.nn.Conv2d):
+        def _apply_weight_norm(m) -> None:
+            if isinstance(m, (torch.nn.Conv1d, torch.nn.Conv2d)):
                 torch.nn.utils.parametrizations.weight_norm(m)
                 logging.debug(f"Weight norm is applied to {m}.")
 
         self.apply(_apply_weight_norm)
 
-    def remove_weight_norm(self):
+    def remove_weight_norm(self) -> None:
         """Remove weight normalization module from all of the layers."""
 
-        def _remove_weight_norm(m):
+        def _remove_weight_norm(m) -> None:
             try:
                 logging.debug(f"Weight norm is removed from {m}.")
                 torch.nn.utils.remove_weight_norm(m)
@@ -386,8 +390,8 @@ class ResidualParallelWaveGANDiscriminator(torch.nn.Module):
         use_weight_norm=True,
         use_causal_conv=False,
         nonlinear_activation="LeakyReLU",
-        nonlinear_activation_params={"negative_slope": 0.2},
-    ):
+        nonlinear_activation_params=None,
+    ) -> None:
         """Initialize Parallel WaveGAN Discriminator module.
 
         Args:
@@ -407,6 +411,8 @@ class ResidualParallelWaveGANDiscriminator(torch.nn.Module):
             nonlinear_activation_params (dict): Nonlinear function parameters
 
         """
+        if nonlinear_activation_params is None:
+            nonlinear_activation_params = {"negative_slope": 0.2}
         super().__init__()
         assert (kernel_size - 1) % 2 == 0, "Not support even number kernel size."
 
@@ -487,20 +493,20 @@ class ResidualParallelWaveGANDiscriminator(torch.nn.Module):
             x = f(x)
         return x
 
-    def apply_weight_norm(self):
+    def apply_weight_norm(self) -> None:
         """Apply weight normalization module from all of the layers."""
 
-        def _apply_weight_norm(m):
-            if isinstance(m, torch.nn.Conv1d) or isinstance(m, torch.nn.Conv2d):
+        def _apply_weight_norm(m) -> None:
+            if isinstance(m, (torch.nn.Conv1d, torch.nn.Conv2d)):
                 torch.nn.utils.parametrizations.weight_norm(m)
                 logging.debug(f"Weight norm is applied to {m}.")
 
         self.apply(_apply_weight_norm)
 
-    def remove_weight_norm(self):
+    def remove_weight_norm(self) -> None:
         """Remove weight normalization module from all of the layers."""
 
-        def _remove_weight_norm(m):
+        def _remove_weight_norm(m) -> None:
             try:
                 logging.debug(f"Weight norm is removed from {m}.")
                 torch.nn.utils.remove_weight_norm(m)

@@ -6,19 +6,19 @@ import sys
 
 
 class LabelInfo:
-    def __init__(self, start, end, label_id):
+    def __init__(self, start, end, label_id) -> None:
         self.label_id = label_id
         self.start = start
         self.end = end
 
 
 class SegInfo:
-    def __init__(self):
+    def __init__(self) -> None:
         self.segs = []
         self.start = -1
         self.end = -1
 
-    def add(self, start, end, label):
+    def add(self, start, end, label) -> None:
         start = float(start)
         end = float(end)
         if self.start < 0 or self.start > start:
@@ -69,7 +69,9 @@ def get_parser():
     return parser
 
 
-def make_segment(file_id, labels, threshold=13.5, sil=["pau", "br", "sil"]):
+def make_segment(file_id, labels, threshold=13.5, sil=None):
+    if sil is None:
+        sil = ["pau", "br", "sil"]
     segments = []
     segment = SegInfo()
     for label in labels:

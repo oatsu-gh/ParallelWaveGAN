@@ -102,7 +102,7 @@ def make_hifigan_multi_scale_multi_period_discriminator_args(**kwargs):
         ({"use_additional_convs": False}, {}, {}),
     ],
 )
-def test_hifigan_trainable(dict_g, dict_d, dict_loss):
+def test_hifigan_trainable(dict_g, dict_d, dict_loss) -> None:
     # setup
     batch_size = 4
     batch_length = 2**13
@@ -192,7 +192,7 @@ def test_hifigan_trainable(dict_g, dict_d, dict_loss):
         ),
     ],
 )
-def test_causal_hifigan(dict_g):
+def test_causal_hifigan(dict_g) -> None:
     batch_size = 4
     batch_length = 8192
     args_g = make_hifigan_generator_args(**dict_g)

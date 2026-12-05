@@ -53,7 +53,7 @@ class Trainer:
         scheduler,
         config,
         device=torch.device("cpu"),
-    ):
+    ) -> None:
         """Initialize trainer.
 
         Args:
@@ -83,7 +83,7 @@ class Trainer:
         self.total_train_loss = defaultdict(float)
         self.total_eval_loss = defaultdict(float)
 
-    def run(self):
+    def run(self) -> None:
         """Run training."""
         self.tqdm = tqdm(
             initial=self.steps, total=self.config["train_max_steps"], desc="[train]"
@@ -99,7 +99,7 @@ class Trainer:
         self.tqdm.close()
         logging.info("Finished training.")
 
-    def save_checkpoint(self, checkpoint_path):
+    def save_checkpoint(self, checkpoint_path) -> None:
         """Save checkpoint.
 
         Args:
@@ -133,7 +133,7 @@ class Trainer:
             os.makedirs(os.path.dirname(checkpoint_path))
         torch.save(state_dict, checkpoint_path)
 
-    def load_checkpoint(self, checkpoint_path, load_only_params=False):
+    def load_checkpoint(self, checkpoint_path, load_only_params=False) -> None:
         """Load checkpoint.
 
         Args:
@@ -182,7 +182,7 @@ class Trainer:
                 state_dict["scheduler"]["discriminator"]
             )
 
-    def _train_step(self, batch):
+    def _train_step(self, batch) -> None:
         """Train model one step."""
         # parse batch
         x, y = batch
@@ -304,7 +304,7 @@ class Trainer:
         self.tqdm.update(1)
         self._check_train_finish()
 
-    def _train_epoch(self):
+    def _train_epoch(self) -> None:
         """Train model one epoch."""
         # schedulefree optimizers need training
         for key in ["generator", "discriminator"]:
@@ -338,7 +338,7 @@ class Trainer:
             self.sampler["train"].set_epoch(self.epochs)
 
     @torch.no_grad()
-    def _eval_step(self, batch):
+    def _eval_step(self, batch) -> None:
         """Evaluate model one step."""
         # parse batch
         x, y = batch
@@ -416,11 +416,11 @@ class Trainer:
         self.total_eval_loss["eval/fake_loss"] += fake_loss.item()
         self.total_eval_loss["eval/discriminator_loss"] += dis_loss.item()
 
-    def _eval_epoch(self):
+    def _eval_epoch(self) -> None:
         """Evaluate model one epoch."""
         logging.info(f"(Steps: {self.steps}) Start evaluation.")
         # change mode
-        for key in self.model.keys():
+        for key in self.model:
             self.model[key].eval()
             # schedulefree optimizers need evaluation
             if type(self.optimizer[key]).__module__.startswith("schedulefree."):
@@ -442,7 +442,7 @@ class Trainer:
         )
 
         # average loss
-        for key in self.total_eval_loss.keys():
+        for key in self.total_eval_loss:
             self.total_eval_loss[key] /= eval_steps_per_epoch
             logging.info(
                 f"(Steps: {self.steps}) {key} = {self.total_eval_loss[key]:.4f}."
@@ -455,14 +455,14 @@ class Trainer:
         self.total_eval_loss = defaultdict(float)
 
         # restore mode
-        for key in self.model.keys():
+        for key in self.model:
             self.model[key].train()
             # schedulefree optimizers need training
             if type(self.optimizer[key]).__module__.startswith("schedulefree."):
                 self.optimizer[key].train()
 
     @torch.no_grad()
-    def _genearete_and_save_intermediate_result(self, batch):
+    def _genearete_and_save_intermediate_result(self, batch) -> None:
         """Generate and save intermediate result."""
         # delayed import to avoid error related backend error
         import matplotlib.pyplot as plt
@@ -480,7 +480,7 @@ class Trainer:
         if not os.path.exists(dirname):
             os.makedirs(dirname)
 
-        for idx, (y, y_) in enumerate(zip(y_batch, y_batch_), 1):
+        for idx, (y, y_) in enumerate(zip(y_batch, y_batch_, strict=False), 1):
             # convert to ndarray
             y, y_ = y.view(-1).cpu().numpy(), y_.view(-1).cpu().numpy()
 
@@ -515,25 +515,25 @@ class Trainer:
             if idx >= self.config["num_save_intermediate_results"]:
                 break
 
-    def _write_to_tensorboard(self, loss):
+    def _write_to_tensorboard(self, loss) -> None:
         """Write to tensorboard."""
         for key, value in loss.items():
             self.writer.add_scalar(key, value, self.steps)
 
-    def _check_save_interval(self):
+    def _check_save_interval(self) -> None:
         if self.steps % self.config["save_interval_steps"] == 0:
             self.save_checkpoint(
                 os.path.join(self.config["outdir"], f"checkpoint-{self.steps}steps.pkl")
             )
             logging.info(f"Successfully saved checkpoint @ {self.steps} steps.")
 
-    def _check_eval_interval(self):
+    def _check_eval_interval(self) -> None:
         if self.steps % self.config["eval_interval_steps"] == 0:
             self._eval_epoch()
 
-    def _check_log_interval(self):
+    def _check_log_interval(self) -> None:
         if self.steps % self.config["log_interval_steps"] == 0:
-            for key in self.total_train_loss.keys():
+            for key in self.total_train_loss:
                 self.total_train_loss[key] /= self.config["log_interval_steps"]
                 logging.info(
                     f"(Steps: {self.steps}) {key} = {self.total_train_loss[key]:.4f}."
@@ -543,7 +543,7 @@ class Trainer:
             # reset
             self.total_train_loss = defaultdict(float)
 
-    def _check_train_finish(self):
+    def _check_train_finish(self) -> None:
         if self.steps >= self.config["train_max_steps"]:
             self.finish_train = True
 
@@ -557,7 +557,7 @@ class Collater:
         hop_size=256,
         aux_context_window=2,
         use_noise_input=False,
-    ):
+    ) -> None:
         """Initialize customized collater for PyTorch DataLoader.
 
         Args:
@@ -612,8 +612,12 @@ class Collater:
         x_ends = x_starts + self.batch_max_steps
         c_starts = start_frames - self.aux_context_window
         c_ends = start_frames + self.batch_max_frames + self.aux_context_window
-        y_batch = [x[start:end] for x, start, end in zip(xs, x_starts, x_ends)]
-        c_batch = [c[start:end] for c, start, end in zip(cs, c_starts, c_ends)]
+        y_batch = [
+            x[start:end] for x, start, end in zip(xs, x_starts, x_ends, strict=False)
+        ]
+        c_batch = [
+            c[start:end] for c, start, end in zip(cs, c_starts, c_ends, strict=False)
+        ]
 
         y_batch, c_batch = np.array(y_batch), np.array(c_batch)
         y_batch = torch.tensor(y_batch, dtype=torch.float).unsqueeze(1)  # (B, 1, T)
@@ -642,7 +646,7 @@ class Collater:
         return x, c
 
 
-def main():
+def main() -> None:
     """Run training process."""
     parser = argparse.ArgumentParser(
         description=(
@@ -913,7 +917,7 @@ def main():
     data_loader = {
         "train": DataLoader(
             dataset=dataset["train"],
-            shuffle=False if args.distributed else True,
+            shuffle=not args.distributed,
             collate_fn=collater,
             batch_size=config["batch_size"],
             num_workers=config["num_workers"],
@@ -922,7 +926,7 @@ def main():
         ),
         "dev": DataLoader(
             dataset=dataset["dev"],
-            shuffle=False if args.distributed else True,
+            shuffle=not args.distributed,
             collate_fn=collater,
             batch_size=config["batch_size"],
             num_workers=config["num_workers"],

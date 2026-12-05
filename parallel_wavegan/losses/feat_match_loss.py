@@ -15,7 +15,7 @@ class FeatureMatchLoss(torch.nn.Module):
         average_by_layers=True,
         average_by_discriminators=True,
         include_final_outputs=False,
-    ):
+    ) -> None:
         """Initialize FeatureMatchLoss module."""
         super().__init__()
         self.average_by_layers = average_by_layers
@@ -36,12 +36,14 @@ class FeatureMatchLoss(torch.nn.Module):
 
         """
         feat_match_loss = 0.0
-        for i, (feats_hat_, feats_) in enumerate(zip(feats_hat, feats)):
+        for i, (feats_hat_, feats_) in enumerate(zip(feats_hat, feats, strict=False)):
             feat_match_loss_ = 0.0
             if not self.include_final_outputs:
                 feats_hat_ = feats_hat_[:-1]
                 feats_ = feats_[:-1]
-            for j, (feat_hat_, feat_) in enumerate(zip(feats_hat_, feats_)):
+            for j, (feat_hat_, feat_) in enumerate(
+                zip(feats_hat_, feats_, strict=False)
+            ):
                 feat_match_loss_ += F.l1_loss(feat_hat_, feat_.detach())
             if self.average_by_layers:
                 feat_match_loss_ /= j + 1

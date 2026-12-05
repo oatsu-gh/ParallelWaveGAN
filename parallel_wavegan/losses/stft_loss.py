@@ -39,7 +39,7 @@ def stft(x, fft_size, hop_size, win_length, window):
 class SpectralConvergenceLoss(torch.nn.Module):
     """Spectral convergence loss module."""
 
-    def __init__(self):
+    def __init__(self) -> None:
         """Initilize spectral convergence loss module."""
         super().__init__()
 
@@ -60,7 +60,7 @@ class SpectralConvergenceLoss(torch.nn.Module):
 class LogSTFTMagnitudeLoss(torch.nn.Module):
     """Log STFT magnitude loss module."""
 
-    def __init__(self):
+    def __init__(self) -> None:
         """Initilize los STFT magnitude loss module."""
         super().__init__()
 
@@ -83,7 +83,7 @@ class STFTLoss(torch.nn.Module):
 
     def __init__(
         self, fft_size=1024, shift_size=120, win_length=600, window="hann_window"
-    ):
+    ) -> None:
         """Initialize STFT loss module."""
         super().__init__()
         self.fft_size = fft_size
@@ -119,11 +119,11 @@ class MultiResolutionSTFTLoss(torch.nn.Module):
 
     def __init__(
         self,
-        fft_sizes=[1024, 2048, 512],
-        hop_sizes=[120, 240, 50],
-        win_lengths=[600, 1200, 240],
+        fft_sizes=None,
+        hop_sizes=None,
+        win_lengths=None,
         window="hann_window",
-    ):
+    ) -> None:
         """Initialize Multi resolution STFT loss module.
 
         Args:
@@ -133,10 +133,16 @@ class MultiResolutionSTFTLoss(torch.nn.Module):
             window (str): Window function type.
 
         """
+        if win_lengths is None:
+            win_lengths = [600, 1200, 240]
+        if hop_sizes is None:
+            hop_sizes = [120, 240, 50]
+        if fft_sizes is None:
+            fft_sizes = [1024, 2048, 512]
         super().__init__()
         assert len(fft_sizes) == len(hop_sizes) == len(win_lengths)
         self.stft_losses = torch.nn.ModuleList()
-        for fs, ss, wl in zip(fft_sizes, hop_sizes, win_lengths):
+        for fs, ss, wl in zip(fft_sizes, hop_sizes, win_lengths, strict=False):
             self.stft_losses += [STFTLoss(fs, ss, wl, window)]
 
     def forward(self, x, y):

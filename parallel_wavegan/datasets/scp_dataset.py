@@ -16,11 +16,11 @@ from parallel_wavegan.utils import HDF5ScpLoader, NpyScpLoader
 def _get_feats_scp_loader(feats_scp):
     # read the first line of feats.scp file
     with open(feats_scp) as f:
-        key, value = f.readlines()[0].replace("\n", "").split()
+        _key, value = f.readlines()[0].replace("\n", "").split()
 
     # check scp type
     if ":" in value:
-        value_1, value_2 = value.split(":")
+        value_1, _value_2 = value.split(":")
         if value_1.endswith(".ark"):
             # kaldi-ark case: utt_id_1 /path/to/utt_id_1.ark:index
             return kaldiio.load_scp(feats_scp)
@@ -53,7 +53,7 @@ class AudioMelSCPDataset(Dataset):
         return_utt_id=False,
         return_sampling_rate=False,
         allow_cache=False,
-    ):
+    ) -> None:
         """Initialize dataset.
 
         Args:
@@ -148,17 +148,14 @@ class AudioMelSCPDataset(Dataset):
         if self.return_sampling_rate:
             audio = (audio, fs)
 
-        if self.return_utt_id:
-            items = utt_id, audio, mel
-        else:
-            items = audio, mel
+        items = (utt_id, audio, mel) if self.return_utt_id else (audio, mel)
 
         if self.allow_cache:
             self.caches[idx] = items
 
         return items
 
-    def __len__(self):
+    def __len__(self) -> int:
         """Return dataset length.
 
         Returns:
@@ -179,7 +176,7 @@ class AudioSCPDataset(Dataset):
         return_utt_id=False,
         return_sampling_rate=False,
         allow_cache=False,
-    ):
+    ) -> None:
         """Initialize dataset.
 
         Args:
@@ -246,17 +243,14 @@ class AudioSCPDataset(Dataset):
         if self.return_sampling_rate:
             audio = (audio, fs)
 
-        if self.return_utt_id:
-            items = utt_id, audio
-        else:
-            items = audio
+        items = (utt_id, audio) if self.return_utt_id else audio
 
         if self.allow_cache:
             self.caches[idx] = items
 
         return items
 
-    def __len__(self):
+    def __len__(self) -> int:
         """Return dataset length.
 
         Returns:
@@ -275,7 +269,7 @@ class MelSCPDataset(Dataset):
         mel_length_threshold=None,
         return_utt_id=False,
         allow_cache=False,
-    ):
+    ) -> None:
         """Initialize dataset.
 
         Args:
@@ -332,17 +326,14 @@ class MelSCPDataset(Dataset):
         utt_id = self.utt_ids[idx]
         mel = self.mel_loader[utt_id]
 
-        if self.return_utt_id:
-            items = utt_id, mel
-        else:
-            items = mel
+        items = (utt_id, mel) if self.return_utt_id else mel
 
         if self.allow_cache:
             self.caches[idx] = items
 
         return items
 
-    def __len__(self):
+    def __len__(self) -> int:
         """Return dataset length.
 
         Returns:

@@ -20,7 +20,7 @@ from parallel_wavegan.datasets import MelDataset, MelSCPDataset
 from parallel_wavegan.utils import load_model, read_hdf5
 
 
-def main():
+def main() -> None:
     """Run decoding process."""
     parser = argparse.ArgumentParser(
         description=(
@@ -146,10 +146,7 @@ def main():
     logging.info(f"The number of features to be decoded = {len(dataset)}.")
 
     # setup model
-    if torch.cuda.is_available():
-        device = torch.device("cuda")
-    else:
-        device = torch.device("cpu")
+    device = torch.device("cuda") if torch.cuda.is_available() else torch.device("cpu")
     model = load_model(args.checkpoint, config)
     logging.info(f"Loaded model parameters from {args.checkpoint}.")
     if args.normalize_before:

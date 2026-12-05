@@ -14,7 +14,7 @@ from parallel_wavegan.layers import Conv1d
 class Stretch2d(torch.nn.Module):
     """Stretch2d module."""
 
-    def __init__(self, x_scale, y_scale, mode="nearest"):
+    def __init__(self, x_scale, y_scale, mode="nearest") -> None:
         """Initialize Stretch2d module.
 
         Args:
@@ -46,11 +46,11 @@ class Stretch2d(torch.nn.Module):
 class Conv2d(torch.nn.Conv2d):
     """Conv2d module with customized initialization."""
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, **kwargs) -> None:
         """Initialize Conv2d module."""
         super().__init__(*args, **kwargs)
 
-    def reset_parameters(self):
+    def reset_parameters(self) -> None:
         """Reset parameters."""
         self.weight.data.fill_(1.0 / np.prod(self.kernel_size))
         if self.bias is not None:
@@ -64,11 +64,11 @@ class UpsampleNetwork(torch.nn.Module):
         self,
         upsample_scales,
         nonlinear_activation=None,
-        nonlinear_activation_params={},
+        nonlinear_activation_params=None,
         interpolate_mode="nearest",
         freq_axis_kernel_size=1,
         use_causal_conv=False,
-    ):
+    ) -> None:
         """Initialize upsampling network module.
 
         Args:
@@ -79,6 +79,8 @@ class UpsampleNetwork(torch.nn.Module):
             freq_axis_kernel_size (int): Kernel size in the direction of frequency axis.
 
         """
+        if nonlinear_activation_params is None:
+            nonlinear_activation_params = {}
         super().__init__()
         self.use_causal_conv = use_causal_conv
         self.up_layers = torch.nn.ModuleList()
@@ -133,13 +135,13 @@ class ConvInUpsampleNetwork(torch.nn.Module):
         self,
         upsample_scales,
         nonlinear_activation=None,
-        nonlinear_activation_params={},
+        nonlinear_activation_params=None,
         interpolate_mode="nearest",
         freq_axis_kernel_size=1,
         aux_channels=80,
         aux_context_window=0,
         use_causal_conv=False,
-    ):
+    ) -> None:
         """Initialize convolution + upsampling network module.
 
         Args:
@@ -153,6 +155,8 @@ class ConvInUpsampleNetwork(torch.nn.Module):
             use_causal_conv (bool): Whether to use causal structure.
 
         """
+        if nonlinear_activation_params is None:
+            nonlinear_activation_params = {}
         super().__init__()
         self.aux_context_window = aux_context_window
         self.use_causal_conv = use_causal_conv and aux_context_window > 0

@@ -103,7 +103,7 @@ def make_melgan_discriminator_args(**kwargs):
         ({"use_causal_conv": True}, {}, {}),
     ],
 )
-def test_melgan_trainable(dict_g, dict_d, dict_loss):
+def test_melgan_trainable(dict_g, dict_d, dict_loss) -> None:
     # setup
     batch_size = 4
     batch_length = 4096
@@ -163,7 +163,9 @@ def test_melgan_trainable(dict_g, dict_d, dict_loss):
         ({"use_weight_norm": False}, {}, {}),
     ],
 )
-def test_melgan_trainable_with_residual_discriminator(dict_g, dict_d, dict_loss):
+def test_melgan_trainable_with_residual_discriminator(
+    dict_g, dict_d, dict_loss
+) -> None:
     # setup
     batch_size = 4
     batch_length = 4096
@@ -217,7 +219,7 @@ def test_melgan_trainable_with_residual_discriminator(dict_g, dict_d, dict_loss)
         ({}, {"nonlinear_activation": "ReLU", "nonlinear_activation_params": {}}, {}),
     ],
 )
-def test_melgan_trainable_with_melgan_discriminator(dict_g, dict_d, dict_loss):
+def test_melgan_trainable_with_melgan_discriminator(dict_g, dict_d, dict_loss) -> None:
     # setup
     batch_size = 4
     batch_length = 4096
@@ -271,7 +273,7 @@ def test_melgan_trainable_with_melgan_discriminator(dict_g, dict_d, dict_loss):
         ({"use_causal_conv": True, "upsample_scales": [4, 5, 4, 3]}),
     ],
 )
-def test_causal_melgan(dict_g):
+def test_causal_melgan(dict_g) -> None:
     batch_size = 4
     batch_length = 4096
     args_g = make_melgan_generator_args(**dict_g)

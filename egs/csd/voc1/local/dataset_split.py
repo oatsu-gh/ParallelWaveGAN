@@ -7,22 +7,16 @@ DEV_LIST = ["046"]
 TEST_LIST = ["047", "048", "049", "050"]
 
 
-def train_check(song):
+def train_check(song) -> bool:
     return not test_check(song) and not dev_check(song)
 
 
-def dev_check(song):
-    for dev in DEV_LIST:
-        if dev in song:
-            return True
-    return False
+def dev_check(song) -> bool:
+    return any(dev in song for dev in DEV_LIST)
 
 
-def test_check(song):
-    for test in TEST_LIST:
-        if test in song:
-            return True
-    return False
+def test_check(song) -> bool:
+    return any(test in song for test in TEST_LIST)
 
 
 def pack_zero(string, size=20):
@@ -31,7 +25,7 @@ def pack_zero(string, size=20):
     return string
 
 
-def makedir(data_url):
+def makedir(data_url) -> None:
     if os.path.exists(data_url):
         shutil.rmtree(data_url)
 
@@ -51,8 +45,8 @@ def process_text_info(text):
     return " ".join(label_info), " ".join(text_info)
 
 
-def process_subset(src_data, subset, check_func, dump_dir, fs):
-    subfolder = os.listdir(src_data)
+def process_subset(src_data, subset, check_func, dump_dir, fs) -> None:
+    os.listdir(src_data)
     makedir(subset)
     wavscp = open(os.path.join(subset, "wav.scp"), "w", encoding="utf-8")
     label_scp = open(os.path.join(subset, "label"), "w", encoding="utf-8")
@@ -75,7 +69,7 @@ def process_subset(src_data, subset, check_func, dump_dir, fs):
                 os.path.abspath(os.path.join(dump_dir, f"{song_name}.wav")),
             )
         )
-        label_info, text_info = process_text_info(
+        label_info, _text_info = process_text_info(
             os.path.join(src_data, "csv", f"{song_name}.csv")
         )
         label_scp.write(f"{utt_id} {label_info}\n")

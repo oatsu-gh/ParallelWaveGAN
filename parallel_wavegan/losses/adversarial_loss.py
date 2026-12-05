@@ -14,7 +14,7 @@ class GeneratorAdversarialLoss(torch.nn.Module):
         self,
         average_by_discriminators=True,
         loss_type="mse",
-    ):
+    ) -> None:
         """Initialize GeneratorAversarialLoss module."""
         super().__init__()
         self.average_by_discriminators = average_by_discriminators
@@ -63,7 +63,7 @@ class DiscriminatorAdversarialLoss(torch.nn.Module):
         self,
         average_by_discriminators=True,
         loss_type="mse",
-    ):
+    ) -> None:
         """Initialize DiscriminatorAversarialLoss module."""
         super().__init__()
         self.average_by_discriminators = average_by_discriminators
@@ -92,7 +92,9 @@ class DiscriminatorAdversarialLoss(torch.nn.Module):
         if isinstance(outputs, (tuple, list)):
             real_loss = 0.0
             fake_loss = 0.0
-            for i, (outputs_hat_, outputs_) in enumerate(zip(outputs_hat, outputs)):
+            for i, (outputs_hat_, outputs_) in enumerate(
+                zip(outputs_hat, outputs, strict=False)
+            ):
                 if isinstance(outputs_hat_, (tuple, list)):
                     # NOTE(kan-bayashi): case including feature maps
                     outputs_hat_ = outputs_hat_[-1]

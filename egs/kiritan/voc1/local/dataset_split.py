@@ -29,7 +29,7 @@ def pack_zero(string, size=4):
     return string
 
 
-def makedir(data_url):
+def makedir(data_url) -> None:
     if os.path.exists(data_url):
         shutil.rmtree(data_url)
 
@@ -47,8 +47,8 @@ def process_text_info(text):
     return " ".join(label_info), " ".join(text_info)
 
 
-def process_subset(src_data, subset, check_func, fs):
-    subfolder = os.listdir(src_data)
+def process_subset(src_data, subset, check_func, fs) -> None:
+    os.listdir(src_data)
     makedir(subset)
     wavscp = open(os.path.join(subset, "wav.scp"), "w", encoding="utf-8")
     utt2spk = open(os.path.join(subset, "utt2spk"), "w", encoding="utf-8")
@@ -75,7 +75,7 @@ def process_subset(src_data, subset, check_func, fs):
             )
         )
         utt2spk.write(f"{utt_id} {UTT_PREFIX}\n")
-        label_info, text_info = process_text_info(
+        label_info, _text_info = process_text_info(
             os.path.join(src_data, "mono_label", f"{song_index}.lab")
         )
         label_scp.write(f"{utt_id} {label_info}\n")

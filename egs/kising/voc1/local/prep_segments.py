@@ -6,19 +6,19 @@ import sys
 
 
 class LabelInfo:
-    def __init__(self, start, end, label_id):
+    def __init__(self, start, end, label_id) -> None:
         self.label_id = label_id
         self.start = start
         self.end = end
 
 
 class SegInfo:
-    def __init__(self):
+    def __init__(self) -> None:
         self.segs = []
         self.start = -1
         self.end = -1
 
-    def add(self, start, end, label):
+    def add(self, start, end, label) -> None:
         start = float(start)
         end = float(end)
         if self.start < 0 or self.start > start:

@@ -5,8 +5,10 @@ import librosa
 import numpy as np
 
 
-def process_utterance(wavscp, utt2spk, audio_dir, wav_dumpdir, segment, tgt_sr=24000):
-    uid, _, phns, notes, syb_dur, phn_dur, keep = segment.strip().split("|")
+def process_utterance(
+    wavscp, utt2spk, audio_dir, wav_dumpdir, segment, tgt_sr=24000
+) -> None:
+    uid, _, _phns, _notes, _syb_dur, _phn_dur, _keep = segment.strip().split("|")
 
     utt2spk.write("{} {}\n".format(uid, "opencpop"))
 
@@ -20,7 +22,7 @@ def process_utterance(wavscp, utt2spk, audio_dir, wav_dumpdir, segment, tgt_sr=2
     wavscp.write(f"{uid} {os.path.join(wav_dumpdir, uid)}_bits16.wav\n")
 
 
-def process_subset(args, set_name):
+def process_subset(args, set_name) -> None:
     if not os.path.exists(args.tgt_dir):
         os.makedirs(args.tgt_dir)
     if not os.path.exists(os.path.join(args.tgt_dir, set_name)):

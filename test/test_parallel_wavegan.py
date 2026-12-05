@@ -153,7 +153,7 @@ def make_mutli_reso_stft_loss_args(**kwargs):
         ),
     ],
 )
-def test_parallel_wavegan_trainable(dict_g, dict_d, dict_loss):
+def test_parallel_wavegan_trainable(dict_g, dict_d, dict_loss) -> None:
     # setup
     batch_size = 4
     batch_length = 4096
@@ -256,7 +256,7 @@ def test_parallel_wavegan_trainable(dict_g, dict_d, dict_loss):
 )
 def test_parallel_wavegan_with_residual_discriminator_trainable(
     dict_g, dict_d, dict_loss
-):
+) -> None:
     # setup
     batch_size = 4
     batch_length = 4096
@@ -310,7 +310,7 @@ def test_parallel_wavegan_with_residual_discriminator_trainable(
         ("UpsampleNetwork", 0),
     ],
 )
-def test_causal_parallel_wavegan(upsample_net, aux_context_window):
+def test_causal_parallel_wavegan(upsample_net, aux_context_window) -> None:
     batch_size = 1
     batch_length = 4096
     args_g = make_generator_args(

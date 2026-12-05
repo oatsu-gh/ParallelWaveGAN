@@ -23,17 +23,17 @@ class TFMelGANGenerator(tf.keras.layers.Layer):
         kernel_size=7,
         channels=512,
         bias=True,
-        upsample_scales=[8, 8, 2, 2],
+        upsample_scales=None,
         stack_kernel_size=3,
         stacks=3,
         nonlinear_activation="LeakyReLU",
-        nonlinear_activation_params={"alpha": 0.2},
+        nonlinear_activation_params=None,
         pad="ReflectionPad1d",
-        pad_params={},
+        pad_params=None,
         use_final_nonlinear_activation=True,
         use_weight_norm=True,
         use_causal_conv=False,
-    ):
+    ) -> None:
         """Initialize TFMelGANGenerator module.
 
         Args:
@@ -54,6 +54,12 @@ class TFMelGANGenerator(tf.keras.layers.Layer):
             use_causal_conv (bool): Whether to use causal convolution.
 
         """
+        if pad_params is None:
+            pad_params = {}
+        if nonlinear_activation_params is None:
+            nonlinear_activation_params = {"alpha": 0.2}
+        if upsample_scales is None:
+            upsample_scales = [8, 8, 2, 2]
         super().__init__()
 
         # check hyper parameters is valid

@@ -28,7 +28,7 @@ class MelSpectrogram(torch.nn.Module):
         onesided=True,
         eps=1e-10,
         log_base=10.0,
-    ):
+    ) -> None:
         """Initialize MelSpectrogram module."""
         super().__init__()
         self.fft_size = fft_size
@@ -126,7 +126,7 @@ class MelSpectrogramLoss(torch.nn.Module):
         onesided=True,
         eps=1e-10,
         log_base=10.0,
-    ):
+    ) -> None:
         """Initialize Mel-spectrogram loss."""
         super().__init__()
         self.mel_spectrogram = MelSpectrogram(

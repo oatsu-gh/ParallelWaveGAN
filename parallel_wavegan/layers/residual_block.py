@@ -17,11 +17,11 @@ from parallel_wavegan.layers.causal_conv import CausalConv1d
 class Conv1d(torch.nn.Conv1d):
     """Conv1d module with customized initialization."""
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, **kwargs) -> None:
         """Initialize Conv1d module."""
         super().__init__(*args, **kwargs)
 
-    def reset_parameters(self):
+    def reset_parameters(self) -> None:
         """Reset parameters."""
         torch.nn.init.kaiming_normal_(self.weight, nonlinearity="relu")
         if self.bias is not None:
@@ -31,7 +31,7 @@ class Conv1d(torch.nn.Conv1d):
 class Conv1d1x1(Conv1d):
     """1x1 Conv1d with customized initialization."""
 
-    def __init__(self, in_channels, out_channels, bias):
+    def __init__(self, in_channels, out_channels, bias) -> None:
         """Initialize 1x1 Conv1d module."""
         super().__init__(
             in_channels, out_channels, kernel_size=1, padding=0, dilation=1, bias=bias
@@ -52,7 +52,7 @@ class WaveNetResidualBlock(torch.nn.Module):
         dilation=1,
         bias=True,
         use_causal_conv=False,
-    ):
+    ) -> None:
         """Initialize WaveNetResidualBlock module.
 
         Args:
@@ -149,9 +149,9 @@ class HiFiGANResidualBlock(torch.nn.Module):
         bias=True,
         use_additional_convs=True,
         nonlinear_activation="LeakyReLU",
-        nonlinear_activation_params={"negative_slope": 0.1},
+        nonlinear_activation_params=None,
         use_causal_conv=False,
-    ):
+    ) -> None:
         """Initialize HiFiGANResidualBlock module.
 
         Args:
@@ -165,6 +165,8 @@ class HiFiGANResidualBlock(torch.nn.Module):
             use_causal_conv (bool): Whether to use causal structure.
 
         """
+        if nonlinear_activation_params is None:
+            nonlinear_activation_params = {"negative_slope": 0.1}
         super().__init__()
         self.use_additional_convs = use_additional_convs
         self.convs1 = torch.nn.ModuleList()

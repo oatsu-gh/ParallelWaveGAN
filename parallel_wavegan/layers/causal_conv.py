@@ -17,9 +17,11 @@ class CausalConv1d(torch.nn.Module):
         dilation=1,
         bias=True,
         pad="ConstantPad1d",
-        pad_params={"value": 0.0},
-    ):
+        pad_params=None,
+    ) -> None:
         """Initialize CausalConv1d module."""
+        if pad_params is None:
+            pad_params = {"value": 0.0}
         super().__init__()
         self.pad = getattr(torch.nn, pad)((kernel_size - 1) * dilation, **pad_params)
         self.conv = torch.nn.Conv1d(
@@ -50,9 +52,11 @@ class CausalConvTranspose1d(torch.nn.Module):
         stride,
         bias=True,
         pad="ReplicationPad1d",
-        pad_params={},
-    ):
+        pad_params=None,
+    ) -> None:
         """Initialize CausalConvTranspose1d module."""
+        if pad_params is None:
+            pad_params = {}
         super().__init__()
         # NOTE (yoneyama): This padding is to match the number of inputs
         #   used to calculate the first output sample with the others.

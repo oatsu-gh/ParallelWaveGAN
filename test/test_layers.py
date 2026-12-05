@@ -26,7 +26,7 @@ logging.basicConfig(
 )
 
 
-def test_conv_initialization():
+def test_conv_initialization() -> None:
     conv = Conv1d(10, 10, 3, bias=True)
     np.testing.assert_array_equal(
         conv.bias.data.numpy(), np.zeros_like(conv.bias.data.numpy())
@@ -66,7 +66,7 @@ def test_conv_initialization():
         (True),
     ],
 )
-def test_upsample(use_causal_conv):
+def test_upsample(use_causal_conv) -> None:
     length = 10
     scales = [4, 4]
     x = torch.randn(1, 10, length)
@@ -102,7 +102,7 @@ def test_upsample(use_causal_conv):
         (5, 3, "ReflectionPad1d", {}),
     ],
 )
-def test_causal_conv(kernel_size, dilation, pad, pad_params):
+def test_causal_conv(kernel_size, dilation, pad, pad_params) -> None:
     x = torch.randn(1, 1, 32)
     conv = CausalConv1d(1, 1, kernel_size, dilation, pad=pad, pad_params=pad_params)
     y1 = conv(x)
@@ -124,7 +124,7 @@ def test_causal_conv(kernel_size, dilation, pad, pad_params):
         (10, 5),
     ],
 )
-def test_causal_conv_transpose(kernel_size, stride):
+def test_causal_conv_transpose(kernel_size, stride) -> None:
     deconv = CausalConvTranspose1d(1, 1, kernel_size, stride)
     x = torch.randn(1, 1, 32)
     y1 = deconv(x)
@@ -144,7 +144,7 @@ def test_causal_conv_transpose(kernel_size, stride):
         (4),
     ],
 )
-def test_pqmf(subbands):
+def test_pqmf(subbands) -> None:
     pqmf = PQMF(subbands)
     x = torch.randn(1, 1, subbands * 32)
     y = pqmf.analysis(x)

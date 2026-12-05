@@ -19,7 +19,7 @@ class TADELayer(torch.nn.Module):
         bias=True,
         upsample_factor=2,
         upsample_mode="nearest",
-    ):
+    ) -> None:
         """Initilize TADE layer."""
         super().__init__()
         self.norm = torch.nn.InstanceNorm1d(in_channels)
@@ -85,7 +85,7 @@ class TADEResBlock(torch.nn.Module):
         upsample_factor=2,
         upsample_mode="nearest",
         gated_function="softmax",
-    ):
+    ) -> None:
         """Initialize TADEResBlock module."""
         super().__init__()
         self.tade1 = TADELayer(

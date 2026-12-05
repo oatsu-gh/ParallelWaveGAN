@@ -22,17 +22,17 @@ class MelGANGenerator(torch.nn.Module):
         kernel_size=7,
         channels=512,
         bias=True,
-        upsample_scales=[8, 8, 2, 2],
+        upsample_scales=None,
         stack_kernel_size=3,
         stacks=3,
         nonlinear_activation="LeakyReLU",
-        nonlinear_activation_params={"negative_slope": 0.2},
+        nonlinear_activation_params=None,
         pad="ReflectionPad1d",
-        pad_params={},
+        pad_params=None,
         use_final_nonlinear_activation=True,
         use_weight_norm=True,
         use_causal_conv=False,
-    ):
+    ) -> None:
         """Initialize MelGANGenerator module.
 
         Args:
@@ -54,6 +54,12 @@ class MelGANGenerator(torch.nn.Module):
             use_causal_conv (bool): Whether to use causal convolution.
 
         """
+        if pad_params is None:
+            pad_params = {}
+        if nonlinear_activation_params is None:
+            nonlinear_activation_params = {"negative_slope": 0.2}
+        if upsample_scales is None:
+            upsample_scales = [8, 8, 2, 2]
         super().__init__()
 
         # check hyper parameters is valid
@@ -175,10 +181,10 @@ class MelGANGenerator(torch.nn.Module):
         """
         return self.melgan(c)
 
-    def remove_weight_norm(self):
+    def remove_weight_norm(self) -> None:
         """Remove weight normalization module from all of the layers."""
 
-        def _remove_weight_norm(m):
+        def _remove_weight_norm(m) -> None:
             try:
                 logging.debug(f"Weight norm is removed from {m}.")
                 torch.nn.utils.remove_weight_norm(m)
@@ -187,19 +193,17 @@ class MelGANGenerator(torch.nn.Module):
 
         self.apply(_remove_weight_norm)
 
-    def apply_weight_norm(self):
+    def apply_weight_norm(self) -> None:
         """Apply weight normalization module from all of the layers."""
 
-        def _apply_weight_norm(m):
-            if isinstance(m, torch.nn.Conv1d) or isinstance(
-                m, torch.nn.ConvTranspose1d
-            ):
+        def _apply_weight_norm(m) -> None:
+            if isinstance(m, (torch.nn.Conv1d, torch.nn.ConvTranspose1d)):
                 torch.nn.utils.parametrizations.weight_norm(m)
                 logging.debug(f"Weight norm is applied to {m}.")
 
         self.apply(_apply_weight_norm)
 
-    def reset_parameters(self):
+    def reset_parameters(self) -> None:
         """Reset parameters.
 
         This initialization follows official implementation manner.
@@ -207,16 +211,14 @@ class MelGANGenerator(torch.nn.Module):
 
         """
 
-        def _reset_parameters(m):
-            if isinstance(m, torch.nn.Conv1d) or isinstance(
-                m, torch.nn.ConvTranspose1d
-            ):
+        def _reset_parameters(m) -> None:
+            if isinstance(m, (torch.nn.Conv1d, torch.nn.ConvTranspose1d)):
                 m.weight.data.normal_(0.0, 0.02)
                 logging.debug(f"Reset parameters in {m}.")
 
         self.apply(_reset_parameters)
 
-    def register_stats(self, stats):
+    def register_stats(self, stats) -> None:
         """Register stats for de-normalization as buffer.
 
         Args:
@@ -262,16 +264,16 @@ class MelGANDiscriminator(torch.nn.Module):
         self,
         in_channels=1,
         out_channels=1,
-        kernel_sizes=[5, 3],
+        kernel_sizes=None,
         channels=16,
         max_downsample_channels=1024,
         bias=True,
-        downsample_scales=[4, 4, 4, 4],
+        downsample_scales=None,
         nonlinear_activation="LeakyReLU",
-        nonlinear_activation_params={"negative_slope": 0.2},
+        nonlinear_activation_params=None,
         pad="ReflectionPad1d",
-        pad_params={},
-    ):
+        pad_params=None,
+    ) -> None:
         """Initilize MelGAN discriminator module.
 
         Args:
@@ -291,6 +293,14 @@ class MelGANDiscriminator(torch.nn.Module):
             pad_params (dict): Hyperparameters for padding function.
 
         """
+        if pad_params is None:
+            pad_params = {}
+        if nonlinear_activation_params is None:
+            nonlinear_activation_params = {"negative_slope": 0.2}
+        if downsample_scales is None:
+            downsample_scales = [4, 4, 4, 4]
+        if kernel_sizes is None:
+            kernel_sizes = [5, 3]
         super().__init__()
         self.layers = torch.nn.ModuleList()
 
@@ -384,23 +394,18 @@ class MelGANMultiScaleDiscriminator(torch.nn.Module):
         scales=3,
         downsample_pooling="AvgPool1d",
         # follow the official implementation setting
-        downsample_pooling_params={
-            "kernel_size": 4,
-            "stride": 2,
-            "padding": 1,
-            "count_include_pad": False,
-        },
-        kernel_sizes=[5, 3],
+        downsample_pooling_params=None,
+        kernel_sizes=None,
         channels=16,
         max_downsample_channels=1024,
         bias=True,
-        downsample_scales=[4, 4, 4, 4],
+        downsample_scales=None,
         nonlinear_activation="LeakyReLU",
-        nonlinear_activation_params={"negative_slope": 0.2},
+        nonlinear_activation_params=None,
         pad="ReflectionPad1d",
-        pad_params={},
+        pad_params=None,
         use_weight_norm=True,
-    ):
+    ) -> None:
         """Initilize MelGAN multi-scale discriminator module.
 
         Args:
@@ -422,6 +427,21 @@ class MelGANMultiScaleDiscriminator(torch.nn.Module):
             use_causal_conv (bool): Whether to use causal convolution.
 
         """
+        if pad_params is None:
+            pad_params = {}
+        if nonlinear_activation_params is None:
+            nonlinear_activation_params = {"negative_slope": 0.2}
+        if downsample_scales is None:
+            downsample_scales = [4, 4, 4, 4]
+        if kernel_sizes is None:
+            kernel_sizes = [5, 3]
+        if downsample_pooling_params is None:
+            downsample_pooling_params = {
+                "kernel_size": 4,
+                "stride": 2,
+                "padding": 1,
+                "count_include_pad": False,
+            }
         super().__init__()
         self.discriminators = torch.nn.ModuleList()
 
@@ -470,10 +490,10 @@ class MelGANMultiScaleDiscriminator(torch.nn.Module):
 
         return outs
 
-    def remove_weight_norm(self):
+    def remove_weight_norm(self) -> None:
         """Remove weight normalization module from all of the layers."""
 
-        def _remove_weight_norm(m):
+        def _remove_weight_norm(m) -> None:
             try:
                 logging.debug(f"Weight norm is removed from {m}.")
                 torch.nn.utils.remove_weight_norm(m)
@@ -482,19 +502,17 @@ class MelGANMultiScaleDiscriminator(torch.nn.Module):
 
         self.apply(_remove_weight_norm)
 
-    def apply_weight_norm(self):
+    def apply_weight_norm(self) -> None:
         """Apply weight normalization module from all of the layers."""
 
-        def _apply_weight_norm(m):
-            if isinstance(m, torch.nn.Conv1d) or isinstance(
-                m, torch.nn.ConvTranspose1d
-            ):
+        def _apply_weight_norm(m) -> None:
+            if isinstance(m, (torch.nn.Conv1d, torch.nn.ConvTranspose1d)):
                 torch.nn.utils.parametrizations.weight_norm(m)
                 logging.debug(f"Weight norm is applied to {m}.")
 
         self.apply(_apply_weight_norm)
 
-    def reset_parameters(self):
+    def reset_parameters(self) -> None:
         """Reset parameters.
 
         This initialization follows official implementation manner.
@@ -502,10 +520,8 @@ class MelGANMultiScaleDiscriminator(torch.nn.Module):
 
         """
 
-        def _reset_parameters(m):
-            if isinstance(m, torch.nn.Conv1d) or isinstance(
-                m, torch.nn.ConvTranspose1d
-            ):
+        def _reset_parameters(m) -> None:
+            if isinstance(m, (torch.nn.Conv1d, torch.nn.ConvTranspose1d)):
                 m.weight.data.normal_(0.0, 0.02)
                 logging.debug(f"Reset parameters in {m}.")
 

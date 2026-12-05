@@ -84,7 +84,7 @@ def logmelfilterbank(
         raise ValueError(f"{log_base} is not supported.")
 
 
-def main():
+def main() -> None:
     """Run preprocessing process."""
     parser = argparse.ArgumentParser(
         description=(

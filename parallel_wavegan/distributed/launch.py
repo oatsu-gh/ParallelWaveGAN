@@ -114,7 +114,7 @@ def parse_args():
     return parser.parse_args()
 
 
-def main():
+def main() -> None:
     """Launch distributed processes."""
     args = parse_args()
 

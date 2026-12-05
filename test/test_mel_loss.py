@@ -12,7 +12,7 @@ from parallel_wavegan.bin.preprocess import logmelfilterbank
 from parallel_wavegan.losses import MelSpectrogram
 
 
-def test_mel_spectrogram_is_equal():
+def test_mel_spectrogram_is_equal() -> None:
     x = np.random.randn(22050)
     x = np.abs(x) / np.max(np.abs(x))
     mel_npy = logmelfilterbank(

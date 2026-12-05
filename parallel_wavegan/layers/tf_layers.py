@@ -9,7 +9,7 @@ import tensorflow as tf
 class TFReflectionPad1d(tf.keras.layers.Layer):
     """Tensorflow ReflectionPad1d module."""
 
-    def __init__(self, padding_size):
+    def __init__(self, padding_size) -> None:
         """Initialize TFReflectionPad1d module.
 
         Args:
@@ -40,7 +40,7 @@ class TFReflectionPad1d(tf.keras.layers.Layer):
 class TFConvTranspose1d(tf.keras.layers.Layer):
     """Tensorflow ConvTranspose1d module."""
 
-    def __init__(self, channels, kernel_size, stride, padding):
+    def __init__(self, channels, kernel_size, stride, padding) -> None:
         """Initialize TFConvTranspose1d( module.
 
         Args:
@@ -85,7 +85,7 @@ class TFResidualStack(tf.keras.layers.Layer):
         nonlinear_activation,
         nonlinear_activation_params,
         padding,
-    ):
+    ) -> None:
         """Initialize TFResidualStack module.
 
         Args:
@@ -132,7 +132,7 @@ class TFResidualStack(tf.keras.layers.Layer):
 
         """
         _x = tf.identity(x)
-        for i, layer in enumerate(self.block):
+        for _i, layer in enumerate(self.block):
             _x = layer(_x)
         shortcut = self.shortcut(x)
         return shortcut + _x

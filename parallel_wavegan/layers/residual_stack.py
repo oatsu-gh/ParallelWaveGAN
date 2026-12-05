@@ -18,11 +18,11 @@ class ResidualStack(torch.nn.Module):
         dilation=1,
         bias=True,
         nonlinear_activation="LeakyReLU",
-        nonlinear_activation_params={"negative_slope": 0.2},
+        nonlinear_activation_params=None,
         pad="ReflectionPad1d",
-        pad_params={},
+        pad_params=None,
         use_causal_conv=False,
-    ):
+    ) -> None:
         """Initialize ResidualStack module.
 
         Args:
@@ -37,6 +37,10 @@ class ResidualStack(torch.nn.Module):
             use_causal_conv (bool): Whether to use causal convolution.
 
         """
+        if pad_params is None:
+            pad_params = {}
+        if nonlinear_activation_params is None:
+            nonlinear_activation_params = {"negative_slope": 0.2}
         super().__init__()
 
         # defile residual stack part

@@ -23,7 +23,7 @@ from parallel_wavegan.datasets import (
 from parallel_wavegan.utils import read_hdf5, write_hdf5
 
 
-def main():
+def main() -> None:
     """Run preprocessing process."""
     parser = argparse.ArgumentParser(
         description=(

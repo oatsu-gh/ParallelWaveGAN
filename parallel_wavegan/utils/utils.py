@@ -69,7 +69,7 @@ def find_files(root_dir, query="*.wav", include_root_dir=True):
 
     """
     files = []
-    for root, dirnames, filenames in os.walk(root_dir, followlinks=True):
+    for root, _dirnames, filenames in os.walk(root_dir, followlinks=True):
         for filename in fnmatch.filter(filenames, query):
             files.append(os.path.join(root, filename))
     if not include_root_dir:
@@ -105,7 +105,7 @@ def read_hdf5(hdf5_name, hdf5_path):
     return hdf5_data
 
 
-def write_hdf5(hdf5_name, hdf5_path, write_data, is_overwrite=True):
+def write_hdf5(hdf5_name, hdf5_path, write_data, is_overwrite=True) -> None:
     """Write dataset to hdf5.
 
     Args:
@@ -182,7 +182,7 @@ class HDF5ScpLoader:
 
     """
 
-    def __init__(self, feats_scp, default_hdf5_path="feats"):
+    def __init__(self, feats_scp, default_hdf5_path="feats") -> None:
         """Initialize HDF5 scp loader.
 
         Args:
@@ -217,7 +217,7 @@ class HDF5ScpLoader:
         else:
             return read_hdf5(p, self.default_hdf5_path)
 
-    def __len__(self):
+    def __len__(self) -> int:
         """Return the length of the scp file."""
         return len(self.data)
 
@@ -249,7 +249,7 @@ class NpyScpLoader:
 
     """
 
-    def __init__(self, feats_scp):
+    def __init__(self, feats_scp) -> None:
         """Initialize npy scp loader.
 
         Args:
@@ -271,7 +271,7 @@ class NpyScpLoader:
         """Get ndarray for a given key."""
         return np.load(self.data[key])
 
-    def __len__(self):
+    def __len__(self) -> int:
         """Return the length of the scp file."""
         return len(self.data)
 
@@ -329,10 +329,7 @@ def load_model(checkpoint, config=None, stats=None):
     # check stats existence
     if stats is None:
         dirname = os.path.dirname(checkpoint)
-        if config["format"] == "hdf5":
-            ext = "h5"
-        else:
-            ext = "npy"
+        ext = "h5" if config["format"] == "hdf5" else "npy"
         if os.path.exists(os.path.join(dirname, f"stats.{ext}")):
             stats = os.path.join(dirname, f"stats.{ext}")
 

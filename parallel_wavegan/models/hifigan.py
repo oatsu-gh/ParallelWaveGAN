@@ -28,14 +28,14 @@ class HiFiGANGenerator(torch.nn.Module):
         upsample_scales=(8, 8, 2, 2),
         upsample_kernel_sizes=(16, 16, 4, 4),
         resblock_kernel_sizes=(3, 7, 11),
-        resblock_dilations=[(1, 3, 5), (1, 3, 5), (1, 3, 5)],
+        resblock_dilations=None,
         use_additional_convs=True,
         bias=True,
         nonlinear_activation="LeakyReLU",
-        nonlinear_activation_params={"negative_slope": 0.1},
+        nonlinear_activation_params=None,
         use_causal_conv=False,
         use_weight_norm=True,
-    ):
+    ) -> None:
         """Initialize HiFiGANGenerator module.
 
         Args:
@@ -56,6 +56,10 @@ class HiFiGANGenerator(torch.nn.Module):
                 If set to true, it will be applied to all of the conv layers.
 
         """
+        if nonlinear_activation_params is None:
+            nonlinear_activation_params = {"negative_slope": 0.1}
+        if resblock_dilations is None:
+            resblock_dilations = [(1, 3, 5), (1, 3, 5), (1, 3, 5)]
         super().__init__()
 
         # check hyperparameters are valid
@@ -187,7 +191,7 @@ class HiFiGANGenerator(torch.nn.Module):
 
         return c
 
-    def reset_parameters(self):
+    def reset_parameters(self) -> None:
         """Reset parameters.
 
         This initialization follows the official implementation manner.
@@ -195,21 +199,21 @@ class HiFiGANGenerator(torch.nn.Module):
 
         """
 
-        def _reset_parameters(m):
+        def _reset_parameters(m) -> None:
             if isinstance(m, (torch.nn.Conv1d, torch.nn.ConvTranspose1d)):
                 m.weight.data.normal_(0.0, 0.01)
                 logging.debug(f"Reset parameters in {m}.")
 
         self.apply(_reset_parameters)
 
-    def remove_weight_norm(self):
+    def remove_weight_norm(self) -> None:
         """Remove weight normalization module from all of the layers."""
         self.remove_parametrizations("weight")
 
-    def remove_parametrizations(self, tensor_name: str):
+    def remove_parametrizations(self, tensor_name: str) -> None:
         """Remove the parametrizations"""
 
-        def _remove_parametrizations(m, tensor_name):
+        def _remove_parametrizations(m, tensor_name) -> None:
             try:
                 logging.debug(f"Parametrizations ({tensor_name}) are removed from {m}.")
                 torch.nn.utils.parametrize.remove_parametrizations(m, tensor_name)
@@ -218,19 +222,17 @@ class HiFiGANGenerator(torch.nn.Module):
 
         self.apply(_remove_parametrizations, tensor_name)
 
-    def apply_weight_norm(self):
+    def apply_weight_norm(self) -> None:
         """Apply weight normalization module from all of the layers."""
 
-        def _apply_weight_norm(m):
-            if isinstance(m, torch.nn.Conv1d) or isinstance(
-                m, torch.nn.ConvTranspose1d
-            ):
+        def _apply_weight_norm(m) -> None:
+            if isinstance(m, (torch.nn.Conv1d, torch.nn.ConvTranspose1d)):
                 torch.nn.utils.parametrizations.weight_norm(m)
                 logging.debug(f"Weight norm is applied to {m}.")
 
         self.apply(_apply_weight_norm)
 
-    def register_stats(self, stats):
+    def register_stats(self, stats) -> None:
         """Register stats for de-normalization as buffer.
 
         Args:
@@ -275,16 +277,16 @@ class HiFiGANPeriodDiscriminator(torch.nn.Module):
         in_channels=1,
         out_channels=1,
         period=3,
-        kernel_sizes=[5, 3],
+        kernel_sizes=None,
         channels=32,
-        downsample_scales=[3, 3, 3, 3, 1],
+        downsample_scales=None,
         max_downsample_channels=1024,
         bias=True,
         nonlinear_activation="LeakyReLU",
-        nonlinear_activation_params={"negative_slope": 0.1},
+        nonlinear_activation_params=None,
         use_weight_norm=True,
         use_spectral_norm=False,
-    ):
+    ) -> None:
         """Initialize HiFiGANPeriodDiscriminator module.
 
         Args:
@@ -305,6 +307,12 @@ class HiFiGANPeriodDiscriminator(torch.nn.Module):
                 If set to true, it will be applied to all of the conv layers.
 
         """
+        if nonlinear_activation_params is None:
+            nonlinear_activation_params = {"negative_slope": 0.1}
+        if downsample_scales is None:
+            downsample_scales = [3, 3, 3, 3, 1]
+        if kernel_sizes is None:
+            kernel_sizes = [5, 3]
         super().__init__()
         assert len(kernel_sizes) == 2
         assert kernel_sizes[0] % 2 == 1, "Kernel size must be odd number."
@@ -380,20 +388,20 @@ class HiFiGANPeriodDiscriminator(torch.nn.Module):
 
         return outs
 
-    def apply_weight_norm(self):
+    def apply_weight_norm(self) -> None:
         """Apply weight normalization module from all of the layers."""
 
-        def _apply_weight_norm(m):
+        def _apply_weight_norm(m) -> None:
             if isinstance(m, torch.nn.Conv2d):
                 torch.nn.utils.parametrizations.weight_norm(m)
                 logging.debug(f"Weight norm is applied to {m}.")
 
         self.apply(_apply_weight_norm)
 
-    def apply_spectral_norm(self):
+    def apply_spectral_norm(self) -> None:
         """Apply spectral normalization module from all of the layers."""
 
-        def _apply_spectral_norm(m):
+        def _apply_spectral_norm(m) -> None:
             if isinstance(m, torch.nn.Conv2d):
                 torch.nn.utils.spectral_norm(m)
                 logging.debug(f"Spectral norm is applied to {m}.")
@@ -406,21 +414,9 @@ class HiFiGANMultiPeriodDiscriminator(torch.nn.Module):
 
     def __init__(
         self,
-        periods=[2, 3, 5, 7, 11],
-        discriminator_params={
-            "in_channels": 1,
-            "out_channels": 1,
-            "kernel_sizes": [5, 3],
-            "channels": 32,
-            "downsample_scales": [3, 3, 3, 3, 1],
-            "max_downsample_channels": 1024,
-            "bias": True,
-            "nonlinear_activation": "LeakyReLU",
-            "nonlinear_activation_params": {"negative_slope": 0.1},
-            "use_weight_norm": True,
-            "use_spectral_norm": False,
-        },
-    ):
+        periods=None,
+        discriminator_params=None,
+    ) -> None:
         """Initialize HiFiGANMultiPeriodDiscriminator module.
 
         Args:
@@ -429,6 +425,22 @@ class HiFiGANMultiPeriodDiscriminator(torch.nn.Module):
                 The period parameter will be overwritten.
 
         """
+        if discriminator_params is None:
+            discriminator_params = {
+                "in_channels": 1,
+                "out_channels": 1,
+                "kernel_sizes": [5, 3],
+                "channels": 32,
+                "downsample_scales": [3, 3, 3, 3, 1],
+                "max_downsample_channels": 1024,
+                "bias": True,
+                "nonlinear_activation": "LeakyReLU",
+                "nonlinear_activation_params": {"negative_slope": 0.1},
+                "use_weight_norm": True,
+                "use_spectral_norm": False,
+            }
+        if periods is None:
+            periods = [2, 3, 5, 7, 11]
         super().__init__()
         self.discriminators = torch.nn.ModuleList()
         for period in periods:
@@ -460,17 +472,17 @@ class HiFiGANScaleDiscriminator(torch.nn.Module):
         self,
         in_channels=1,
         out_channels=1,
-        kernel_sizes=[15, 41, 5, 3],
+        kernel_sizes=None,
         channels=128,
         max_downsample_channels=1024,
         max_groups=16,
         bias=True,
-        downsample_scales=[2, 2, 4, 4, 1],
+        downsample_scales=None,
         nonlinear_activation="LeakyReLU",
-        nonlinear_activation_params={"negative_slope": 0.1},
+        nonlinear_activation_params=None,
         use_weight_norm=True,
         use_spectral_norm=False,
-    ):
+    ) -> None:
         """Initilize HiFiGAN scale discriminator module.
 
         Args:
@@ -490,6 +502,12 @@ class HiFiGANScaleDiscriminator(torch.nn.Module):
                 If set to true, it will be applied to all of the conv layers.
 
         """
+        if nonlinear_activation_params is None:
+            nonlinear_activation_params = {"negative_slope": 0.1}
+        if downsample_scales is None:
+            downsample_scales = [2, 2, 4, 4, 1]
+        if kernel_sizes is None:
+            kernel_sizes = [15, 41, 5, 3]
         super().__init__()
         self.layers = torch.nn.ModuleList()
 
@@ -595,20 +613,20 @@ class HiFiGANScaleDiscriminator(torch.nn.Module):
 
         return outs
 
-    def apply_weight_norm(self):
+    def apply_weight_norm(self) -> None:
         """Apply weight normalization module from all of the layers."""
 
-        def _apply_weight_norm(m):
+        def _apply_weight_norm(m) -> None:
             if isinstance(m, torch.nn.Conv2d):
                 torch.nn.utils.parametrizations.weight_norm(m)
                 logging.debug(f"Weight norm is applied to {m}.")
 
         self.apply(_apply_weight_norm)
 
-    def apply_spectral_norm(self):
+    def apply_spectral_norm(self) -> None:
         """Apply spectral normalization module from all of the layers."""
 
-        def _apply_spectral_norm(m):
+        def _apply_spectral_norm(m) -> None:
             if isinstance(m, torch.nn.Conv2d):
                 torch.nn.utils.spectral_norm(m)
                 logging.debug(f"Spectral norm is applied to {m}.")
@@ -624,25 +642,10 @@ class HiFiGANMultiScaleDiscriminator(torch.nn.Module):
         scales=3,
         downsample_pooling="AvgPool1d",
         # follow the official implementation setting
-        downsample_pooling_params={
-            "kernel_size": 4,
-            "stride": 2,
-            "padding": 2,
-        },
-        discriminator_params={
-            "in_channels": 1,
-            "out_channels": 1,
-            "kernel_sizes": [15, 41, 5, 3],
-            "channels": 128,
-            "max_downsample_channels": 1024,
-            "max_groups": 16,
-            "bias": True,
-            "downsample_scales": [2, 2, 4, 4, 1],
-            "nonlinear_activation": "LeakyReLU",
-            "nonlinear_activation_params": {"negative_slope": 0.1},
-        },
+        downsample_pooling_params=None,
+        discriminator_params=None,
         follow_official_norm=False,
-    ):
+    ) -> None:
         """Initilize HiFiGAN multi-scale discriminator module.
 
         Args:
@@ -655,6 +658,21 @@ class HiFiGANMultiScaleDiscriminator(torch.nn.Module):
                 discriminators use weight norm.
 
         """
+        if discriminator_params is None:
+            discriminator_params = {
+                "in_channels": 1,
+                "out_channels": 1,
+                "kernel_sizes": [15, 41, 5, 3],
+                "channels": 128,
+                "max_downsample_channels": 1024,
+                "max_groups": 16,
+                "bias": True,
+                "downsample_scales": [2, 2, 4, 4, 1],
+                "nonlinear_activation": "LeakyReLU",
+                "nonlinear_activation_params": {"negative_slope": 0.1},
+            }
+        if downsample_pooling_params is None:
+            downsample_pooling_params = {"kernel_size": 4, "stride": 2, "padding": 2}
         super().__init__()
         self.discriminators = torch.nn.ModuleList()
 
@@ -699,40 +717,13 @@ class HiFiGANMultiScaleMultiPeriodDiscriminator(torch.nn.Module):
         # Multi-scale discriminator related
         scales=3,
         scale_downsample_pooling="AvgPool1d",
-        scale_downsample_pooling_params={
-            "kernel_size": 4,
-            "stride": 2,
-            "padding": 2,
-        },
-        scale_discriminator_params={
-            "in_channels": 1,
-            "out_channels": 1,
-            "kernel_sizes": [15, 41, 5, 3],
-            "channels": 128,
-            "max_downsample_channels": 1024,
-            "max_groups": 16,
-            "bias": True,
-            "downsample_scales": [2, 2, 4, 4, 1],
-            "nonlinear_activation": "LeakyReLU",
-            "nonlinear_activation_params": {"negative_slope": 0.1},
-        },
+        scale_downsample_pooling_params=None,
+        scale_discriminator_params=None,
         follow_official_norm=True,
         # Multi-period discriminator related
-        periods=[2, 3, 5, 7, 11],
-        period_discriminator_params={
-            "in_channels": 1,
-            "out_channels": 1,
-            "kernel_sizes": [5, 3],
-            "channels": 32,
-            "downsample_scales": [3, 3, 3, 3, 1],
-            "max_downsample_channels": 1024,
-            "bias": True,
-            "nonlinear_activation": "LeakyReLU",
-            "nonlinear_activation_params": {"negative_slope": 0.1},
-            "use_weight_norm": True,
-            "use_spectral_norm": False,
-        },
-    ):
+        periods=None,
+        period_discriminator_params=None,
+    ) -> None:
         """Initilize HiFiGAN multi-scale + multi-period discriminator module.
 
         Args:
@@ -748,6 +739,41 @@ class HiFiGANMultiScaleMultiPeriodDiscriminator(torch.nn.Module):
                 The period parameter will be overwritten.
 
         """
+        if period_discriminator_params is None:
+            period_discriminator_params = {
+                "in_channels": 1,
+                "out_channels": 1,
+                "kernel_sizes": [5, 3],
+                "channels": 32,
+                "downsample_scales": [3, 3, 3, 3, 1],
+                "max_downsample_channels": 1024,
+                "bias": True,
+                "nonlinear_activation": "LeakyReLU",
+                "nonlinear_activation_params": {"negative_slope": 0.1},
+                "use_weight_norm": True,
+                "use_spectral_norm": False,
+            }
+        if periods is None:
+            periods = [2, 3, 5, 7, 11]
+        if scale_discriminator_params is None:
+            scale_discriminator_params = {
+                "in_channels": 1,
+                "out_channels": 1,
+                "kernel_sizes": [15, 41, 5, 3],
+                "channels": 128,
+                "max_downsample_channels": 1024,
+                "max_groups": 16,
+                "bias": True,
+                "downsample_scales": [2, 2, 4, 4, 1],
+                "nonlinear_activation": "LeakyReLU",
+                "nonlinear_activation_params": {"negative_slope": 0.1},
+            }
+        if scale_downsample_pooling_params is None:
+            scale_downsample_pooling_params = {
+                "kernel_size": 4,
+                "stride": 2,
+                "padding": 2,
+            }
         super().__init__()
         self.msd = HiFiGANMultiScaleDiscriminator(
             scales=scales,

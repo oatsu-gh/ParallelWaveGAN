@@ -27,7 +27,7 @@ class AudioMelDataset(Dataset):
         mel_length_threshold=None,
         return_utt_id=False,
         allow_cache=False,
-    ):
+    ) -> None:
         """Initialize dataset.
 
         Args:
@@ -121,17 +121,14 @@ class AudioMelDataset(Dataset):
         utt_id = self.utt_ids[idx]
         audio = self.audio_load_fn(self.audio_files[idx])
         mel = self.mel_load_fn(self.mel_files[idx])
-        if self.return_utt_id:
-            items = utt_id, audio, mel
-        else:
-            items = audio, mel
+        items = (utt_id, audio, mel) if self.return_utt_id else (audio, mel)
 
         if self.allow_cache:
             self.caches[idx] = items
 
         return items
 
-    def __len__(self):
+    def __len__(self) -> int:
         """Return dataset length.
 
         Returns:
@@ -152,7 +149,7 @@ class AudioDataset(Dataset):
         audio_load_fn=np.load,
         return_utt_id=False,
         allow_cache=False,
-    ):
+    ) -> None:
         """Initialize dataset.
 
         Args:
@@ -220,17 +217,14 @@ class AudioDataset(Dataset):
         utt_id = self.utt_ids[idx]
         audio = self.audio_load_fn(self.audio_files[idx])
 
-        if self.return_utt_id:
-            items = utt_id, audio
-        else:
-            items = audio
+        items = (utt_id, audio) if self.return_utt_id else audio
 
         if self.allow_cache:
             self.caches[idx] = items
 
         return items
 
-    def __len__(self):
+    def __len__(self) -> int:
         """Return dataset length.
 
         Returns:
@@ -251,7 +245,7 @@ class MelDataset(Dataset):
         mel_load_fn=np.load,
         return_utt_id=False,
         allow_cache=False,
-    ):
+    ) -> None:
         """Initialize dataset.
 
         Args:
@@ -318,17 +312,14 @@ class MelDataset(Dataset):
         utt_id = self.utt_ids[idx]
         mel = self.mel_load_fn(self.mel_files[idx])
 
-        if self.return_utt_id:
-            items = utt_id, mel
-        else:
-            items = mel
+        items = (utt_id, mel) if self.return_utt_id else mel
 
         if self.allow_cache:
             self.caches[idx] = items
 
         return items
 
-    def __len__(self):
+    def __len__(self) -> int:
         """Return dataset length.
 
         Returns:

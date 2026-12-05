@@ -38,7 +38,7 @@ def process_text_info(text):
     return " ".join(label_info), " ".join(text_info)
 
 
-def process_subset(args, set_name, check_func):
+def process_subset(args, set_name, check_func) -> None:
 
     if not os.path.exists(os.path.join(args.tgt_dir, set_name)):
         os.makedirs(os.path.join(args.tgt_dir, set_name))
@@ -75,7 +75,7 @@ def process_subset(args, set_name, check_func):
         )
 
         utt2spk.write(f"{utt_id} {UTT_PREFIX}\n")
-        label_info, text_info = process_text_info(
+        label_info, _text_info = process_text_info(
             os.path.join(src_labeldir, f"0{utt}_align_all.txt")
         )
         label.write(f"{utt_id} {label_info}\n")

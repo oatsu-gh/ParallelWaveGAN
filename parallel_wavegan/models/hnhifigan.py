@@ -13,13 +13,13 @@ from .nsf import SourceModuleHnNSF
 LRELU_SLOPE = 0.1
 
 
-def init_weights(m, mean=0.0, std=0.01):
+def init_weights(m, mean=0.0, std=0.01) -> None:
     classname = m.__class__.__name__
     if classname.find("Conv") != -1:
         m.weight.data.normal_(mean, std)
 
 
-def apply_weight_norm(m):
+def apply_weight_norm(m) -> None:
     classname = m.__class__.__name__
     if classname.find("Conv") != -1:
         weight_norm(m)
@@ -30,7 +30,7 @@ def get_padding(kernel_size, dilation=1):
 
 
 class ResBlock1(torch.nn.Module):
-    def __init__(self, channels, kernel_size=3, dilation=(1, 3, 5)):
+    def __init__(self, channels, kernel_size=3, dilation=(1, 3, 5)) -> None:
         super().__init__()
         self.convs1 = nn.ModuleList(
             [
@@ -105,7 +105,7 @@ class ResBlock1(torch.nn.Module):
         self.convs2.apply(init_weights)
 
     def forward(self, x):
-        for c1, c2 in zip(self.convs1, self.convs2):
+        for c1, c2 in zip(self.convs1, self.convs2, strict=False):
             xt = F.leaky_relu(x, LRELU_SLOPE)
             xt = c1(xt)
             xt = F.leaky_relu(xt, LRELU_SLOPE)
@@ -113,10 +113,10 @@ class ResBlock1(torch.nn.Module):
             x = xt + x
         return x
 
-    def remove_weight_norm(self):
+    def remove_weight_norm(self) -> None:
         self.remove_parametrizations("weight")
 
-    def remove_parametrizations(self, tensor_name: str):
+    def remove_parametrizations(self, tensor_name: str) -> None:
         for l in self.convs1:
             remove_parametrizations(l, tensor_name)
         for l in self.convs2:
@@ -124,7 +124,7 @@ class ResBlock1(torch.nn.Module):
 
 
 class ResBlock2(torch.nn.Module):
-    def __init__(self, channels, kernel_size=3, dilation=(1, 3)):
+    def __init__(self, channels, kernel_size=3, dilation=(1, 3)) -> None:
         super().__init__()
         self.convs = nn.ModuleList(
             [
@@ -159,10 +159,10 @@ class ResBlock2(torch.nn.Module):
             x = xt + x
         return x
 
-    def remove_weight_norm(self):
+    def remove_weight_norm(self) -> None:
         self.remove_parametrizations("weight")
 
-    def remove_parametrizations(self, tensor_name: str):
+    def remove_parametrizations(self, tensor_name: str) -> None:
         for l in self.convs:
             remove_parametrizations(l, tensor_name)
 
@@ -170,7 +170,7 @@ class ResBlock2(torch.nn.Module):
 class Conv1d1x1(Conv1d):
     """1x1 Conv1d with customized initialization."""
 
-    def __init__(self, in_channels, out_channels, bias):
+    def __init__(self, in_channels, out_channels, bias) -> None:
         """Initialize 1x1 Conv1d module."""
         super().__init__(
             in_channels, out_channels, kernel_size=1, padding=0, dilation=1, bias=bias
@@ -192,13 +192,21 @@ class HnSincHifiGanGenerator(torch.nn.Module):
         vuv_threshold=0.3,
         aux_context_window=0,
         resblock="1",
-        resblock_kernel_sizes=[3, 7, 11],
-        upsample_rates=[8, 4, 2, 2],
-        upsample_kernel_sizes=[16, 16, 4, 4],
+        resblock_kernel_sizes=None,
+        upsample_rates=None,
+        upsample_kernel_sizes=None,
         upsample_initial_channel=512,
-        resblock_dilation_sizes=[[1, 3, 5], [1, 3, 5], [1, 3, 5]],
+        resblock_dilation_sizes=None,
         drop_melf0vuv=True,
-    ):
+    ) -> None:
+        if resblock_dilation_sizes is None:
+            resblock_dilation_sizes = [[1, 3, 5], [1, 3, 5], [1, 3, 5]]
+        if upsample_kernel_sizes is None:
+            upsample_kernel_sizes = [16, 16, 4, 4]
+        if upsample_rates is None:
+            upsample_rates = [8, 4, 2, 2]
+        if resblock_kernel_sizes is None:
+            resblock_kernel_sizes = [3, 7, 11]
         super().__init__()
         self.out_lf0_idx = out_lf0_idx
         self.out_lf0_mean = out_lf0_mean
@@ -227,7 +235,9 @@ class HnSincHifiGanGenerator(torch.nn.Module):
         resblock = ResBlock1 if resblock == "1" else ResBlock2
 
         self.ups = nn.ModuleList()
-        for i, (u, k) in enumerate(zip(upsample_rates, upsample_kernel_sizes)):
+        for i, (u, k) in enumerate(
+            zip(upsample_rates, upsample_kernel_sizes, strict=False)
+        ):
             c_cur = upsample_initial_channel // (2 ** (i + 1))
             self.ups.append(
                 weight_norm(
@@ -251,8 +261,8 @@ class HnSincHifiGanGenerator(torch.nn.Module):
         self.resblocks = nn.ModuleList()
         for i in range(len(self.ups)):
             ch = upsample_initial_channel // (2 ** (i + 1))
-            for j, (k, d) in enumerate(
-                zip(resblock_kernel_sizes, resblock_dilation_sizes)
+            for _j, (k, d) in enumerate(
+                zip(resblock_kernel_sizes, resblock_dilation_sizes, strict=False)
             ):
                 self.resblocks.append(resblock(ch, k, d))
 
@@ -317,14 +327,14 @@ class HnSincHifiGanGenerator(torch.nn.Module):
         if not isinstance(c, torch.Tensor):
             c = torch.tensor(c, dtype=torch.float).to(next(self.parameters()).device)
         if normalize_before:
-            assert False
+            raise AssertionError()
         c = self.forward(c.transpose(1, 0).unsqueeze(0))
         return c.squeeze(0).transpose(1, 0)
 
-    def remove_weight_norm(self):
+    def remove_weight_norm(self) -> None:
         self.remove_parametrizations("weight")
 
-    def remove_parametrizations(self, tensor_name: str):
+    def remove_parametrizations(self, tensor_name: str) -> None:
         for l in self.ups:
             remove_parametrizations(l, tensor_name)
         for l in self.resblocks:
