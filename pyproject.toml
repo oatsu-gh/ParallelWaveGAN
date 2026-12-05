@@ -1,6 +1,7 @@
 [tool.ruff]
 extend = "~/.config/ruff/ruff.toml"
 line-length = 88
+target-version = "py310"
 # notebooks are examples (TensorFlow conversion etc.), not maintained code
 extend-exclude = ["notebooks"]
 
@@ -10,3 +11,6 @@ extend-ignore = ["D"]
 
 [tool.ruff.format]
 quote-style = "double"
+
+[tool.ty.src]
+exclude = ["notebooks"]

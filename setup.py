@@ -66,7 +66,7 @@ setup(
     long_description_content_type="text/markdown",
     license="MIT License",
     packages=find_packages(include=["parallel_wavegan*"]),
-    python_requires=">=3.7",
+    python_requires=">=3.10",
     install_requires=install_requires,
     setup_requires=setup_requires,
     tests_require=tests_require,
